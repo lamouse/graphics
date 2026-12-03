@@ -30,7 +30,8 @@ struct StencilOp {
         ComparisonOp compare;
         auto operator<=>(const StencilOp& rhs) const noexcept = default;
 };
-enum class CullFace : u32 {
+enum class CullMode : u32 {
+    None = 0,
     Front = 1,
     Back = 2,
     FrontAndBack = 3,

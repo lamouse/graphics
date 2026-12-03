@@ -28,12 +28,13 @@ struct adl_serializer<render::StencilOp::Op> {
 
 // ===== 3. CullFace =====
 template<>
-struct adl_serializer<render::CullFace> {
-    static void to_json(json& j, const render::CullFace& face) {
-        j = static_cast<std::underlying_type_t<render::CullFace>>(face);
+struct adl_serializer<render::CullMode> {
+    static void to_json(json& j, const render::CullMode& face) {
+        j = static_cast<std::underlying_type_t<render::CullMode>>(face);
     }
-    static void from_json(const json& j, render::CullFace& face) {
-        face = static_cast<render::CullFace>(j.get<std::underlying_type_t<render::CullFace>>());
+
+    static void from_json(const json& j, render::CullMode& face) {
+        face = static_cast<render::CullMode>(j.get<std::underlying_type_t<render::CullMode>>());
     }
 };
 
@@ -217,6 +218,14 @@ auto DynamicPipelineState::from_json_string(const std::string& json_str) -> Dyna
     nlohmann::json j = nlohmann::json::parse(json_str);
     render::DynamicPipelineState state = j.get<render::DynamicPipelineState>();
     return state;
+}
+
+DynamicPipelineState1::DynamicPipelineState1() {
+    constexpr auto invalidation_flags = std::meta::reflect_constant_array(
+        common::enum_to_array<DynamicPipelineStateFlags>());
+    template for (constexpr DynamicPipelineStateFlags flag : [:invalidation_flags:]) {
+        m_pipelineStateFlags[static_cast<uint8_t>(flag)] = false;
+    }
 }
 }  // namespace render
 

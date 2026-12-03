@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "common/enum_util.hpp"
 #ifdef _MSC_VER
 #pragma warning(disable : 4201)
 #endif
@@ -13,6 +14,7 @@
 #include "render_core/surface.hpp"
 #include "pipeline_dynamic_state.hpp"
 #include <string>
+#include <bitset>
 namespace render {
 
 enum class PrimitiveTopology : u32 {
@@ -213,7 +215,7 @@ struct DynamicPipelineState {
         StencilProperties stencilFrontProperties{};
         StencilProperties stencilBackProperties{};
         ComparisonOp depthComparison{ComparisonOp::LessEqual};
-        CullFace cullFace{CullFace::Back};
+        CullMode cullFace{CullMode::Back};
 
         // 构造函数：设置默认标志位
         DynamicPipelineState()
@@ -235,6 +237,84 @@ struct DynamicPipelineState {
         static auto from_json_string(const std::string& json_str) -> DynamicPipelineState;
 };
 
+enum class DynamicPipelineStateFlags : uint16_t {
+    ColorBlend = 0,
+    StencilTest = 1,
+    DepthClamp = 2,
+    DepthWrite = 3,
+    DepthBias = 4,
+    DepthTest = 5,
+    DepthBoundsTest = 6,
+    RasterizerDiscard = 7,
+    PrimitiveRestart = 8,
+    StencilTwoSide = 9,
+};
 
+struct DynamicPipelineState1 {
+    std::bitset<common::enum_count_v<DynamicPipelineStateFlags>> m_pipelineStateFlags{};
+
+    struct BlendColor {
+        float r{};
+        float g{};
+        float b{};
+        float a{};
+        auto operator<=>(const BlendColor& rhs) const noexcept = default;
+    };
+
+    struct StencilProperties {
+        u32 ref = 0;
+        u32 write_mask = 255;
+        u32 compare_mask = 255;
+        auto operator<=>(const StencilProperties& rhs) const noexcept = default;
+    };
+
+    struct ViewPort {
+        f32 x{};
+        f32 y{};
+        f32 width{};
+        f32 height{};
+        f32 minDepth{};
+        f32 maxDepth{1};
+
+        auto operator<=>(const ViewPort& rhs) const noexcept = default;
+    };
+    struct Scissors {
+        int32_t x = 0;
+        int32_t y = 0;
+        int32_t width = 0;
+        int32_t height = 0;
+        auto operator<=>(const Scissors& rhs) const noexcept = default;
+    };
+
+    StencilProperties stencilFrontProperties{};
+    StencilProperties stencilBackProperties{};
+    ComparisonOp depthComparison{ComparisonOp::LessEqual};
+    BlendColor blendColor;
+    CullMode cullMode{CullMode::None};
+    StencilOp frontStencilOp = DEFAULT_STENCIL_OP;
+    StencilOp backStencilOp = DEFAULT_STENCIL_OP;
+
+    ViewPort viewport;
+    Scissors scissors;
+
+    auto getState(DynamicPipelineStateFlags flag) const noexcept ->bool {
+        return m_pipelineStateFlags[static_cast<std::size_t>(flag)];
+    }
+
+    auto setState(DynamicPipelineStateFlags flag, const bool val) noexcept ->DynamicPipelineState1& {
+        m_pipelineStateFlags[static_cast<std::size_t>(flag)] = val;
+        return *this;
+    }
+
+    auto operator[](DynamicPipelineStateFlags flag) {
+        return m_pipelineStateFlags[static_cast<std::size_t>(flag)];
+    }
+
+    auto operator[](DynamicPipelineStateFlags flag) const -> bool {
+        return m_pipelineStateFlags[static_cast<std::size_t>(flag)];
+    }
+
+    DynamicPipelineState1();
+};
 
 }  // namespace render

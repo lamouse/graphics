@@ -314,13 +314,15 @@ auto ComparisonOp(render::ComparisonOp compreOp) -> vk::CompareOp {
     return {};
 }
 
-auto CullFace(render::CullFace cull_face) -> vk::CullModeFlagBits {
+auto CullFace(render::CullMode cull_face) -> vk::CullModeFlagBits {
     switch (cull_face) {
-        case render::CullFace::Front:
+        case render::CullMode::None:
+            return vk::CullModeFlagBits::eNone;
+        case render::CullMode::Front:
             return vk::CullModeFlagBits::eFront;
-        case render::CullFace::Back:
+        case render::CullMode::Back:
             return vk::CullModeFlagBits::eBack;
-        case render::CullFace::FrontAndBack:
+        case render::CullMode::FrontAndBack:
             return vk::CullModeFlagBits::eFrontAndBack;
     }
     spdlog::warn("Unimplemented cull face={}", static_cast<int>(cull_face));

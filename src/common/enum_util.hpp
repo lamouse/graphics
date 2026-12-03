@@ -23,6 +23,22 @@ constexpr E enum_last() {
     return Enum;
 }
 
+template <typename E>
+    requires std::is_enum_v<E>
+constexpr inline auto enum_count_v = std::meta::enumerators_of(^^E).size();
+
+template <typename E, bool B = is_enumerable_type(^^E)>
+constexpr auto enum_to_array() -> std::vector<E> {
+    std::vector<E> result{};
+    if constexpr (B) {
+        constexpr std::meta::info Enums = std::meta::reflect_constant_array(enumerators_of(^^E));
+        template for (constexpr std::meta::info I : [:Enums:]) {
+            result.push_back([:I:]);
+        }
+    }
+    return result;
+}
+
 template <typename E, bool B = is_enumerable_type(^^E)>
 constexpr auto enum_to_string(E e) -> std::string_view {
     if constexpr (B) {
