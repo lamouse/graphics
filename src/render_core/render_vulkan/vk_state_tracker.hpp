@@ -10,18 +10,21 @@
 
 namespace render::vulkan {
 enum class Dirty : uint8_t {
-    ColorBlend = 0,
-    StencilTest = 1,
-    DepthClamp = 2,
-    DepthWrite = 3,
-    DepthBias = 4,
-    DepthTest = 5,
-    DepthBoundsTest = 6,
-    RasterizerDiscard = 7,
-    PrimitiveRestart = 8,
-    StencilTwoSide = 9,
-    CullMode = 10,
-    StencilProperties = 11,
+    ColorBlendEnable = 0,
+    ColorBlending,
+    StencilTest,
+    DepthClamp,
+    DepthWrite,
+    DepthBiasEnable,
+    DepthBias,
+    DepthTest,
+    DepthBoundsTestEnable,
+    DepthBoundsTest,
+    RasterizerDiscard,
+    PrimitiveRestart,
+    StencilTwoSide,
+    CullMode,
+    StencilProperties,
     StencilOp,
     DepthComparison,
     ViewPort,
@@ -35,14 +38,25 @@ class StateTracker {
         void invalidateCommandBufferState();
         auto getPipelineDynamicState() const -> DynamicPipelineState const& { return m_state; }
         void updateState(const DynamicPipelineState& state);
-        auto touchColorBlend() -> bool { return exchange(Dirty::ColorBlend, false); }
+        auto touchColorBlendEnable() -> bool { return exchange(Dirty::ColorBlendEnable, false); }
+        auto touchColorBlending() -> bool { return exchange(Dirty::ColorBlending, false); }
         auto touchCullMode() -> bool { return exchange(Dirty::CullMode, false); }
         auto touchStencilTest() -> bool { return exchange(Dirty::StencilTest, false); }
         auto touchDepthClamp() -> bool { return exchange(Dirty::DepthClamp, false); }
         auto touchDepthWrite() -> bool { return exchange(Dirty::DepthWrite, false); }
+        auto touchDepthBiasEnable() -> bool { return exchange(Dirty::DepthBiasEnable, false); }
         auto touchDepthBias() -> bool { return exchange(Dirty::DepthBias, false); }
         auto touchDepthTest() -> bool { return exchange(Dirty::DepthTest, false); }
-        auto touchDepthBoundsTest() -> bool { return exchange(Dirty::DepthBoundsTest, false); }
+
+        auto touchDepthBoundsTestEnable() -> bool {
+            return exchange(Dirty::DepthBoundsTestEnable, false);
+        }
+
+        auto touchDepthBoundsTest() -> bool {
+            return exchange(Dirty::DepthBoundsTest, false);
+        }
+
+
         auto touchRasterizerDiscard() -> bool { return exchange(Dirty::RasterizerDiscard, false); }
         auto touchPrimitiveRestart() -> bool { return exchange(Dirty::PrimitiveRestart, false); }
         auto touchStencilTwoSide() -> bool { return exchange(Dirty::StencilTwoSide, false); }
@@ -67,9 +81,6 @@ class StateTracker {
             m_dirty_flags[static_cast<std::size_t>(id)] = new_value;
             return is_dirty;
         }
-
-
-        void updateColorBlendingState(const DynamicPipelineState& state);
 
         DynamicPipelineState m_state;
         std::bitset<common::enum_count_v<Dirty>> m_dirty_flags;

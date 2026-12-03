@@ -247,46 +247,33 @@ void VulkanGraphics::UpdateDynamicStates() {
 // Restart）功能。图元重启功能主要用于在绘制图元（如三角形、线条等）时，
 // 允许在索引缓冲区中插入一个特殊值（称为“重启索引”），以分隔不同的图元序列。
 void VulkanGraphics::UpdatePrimitiveRestartEnable() {
-    if (!is_begin_frame && last_pipeline_state.primitiveRestartEnable ==
-        current_pipeline_state.primitiveRestartEnable) {
+    if (!m_state_tracker.touchPrimitiveRestart()) {
         return;
     }
 
-    if (!is_begin_frame) {
-        last_pipeline_state.primitiveRestartEnable = current_pipeline_state.primitiveRestartEnable;
-    }
-
     scheduler.record(
-        [enable = last_pipeline_state.primitiveRestartEnable](vk::CommandBuffer cmdbuf) {
+        [enable = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::PrimitiveRestart]](vk::CommandBuffer cmdbuf) {
             cmdbuf.setPrimitiveRestartEnableEXT(enable);
         });
 }
 
 // 用于启用或禁用 光栅化丢弃
 void VulkanGraphics::UpdateRasterizerDiscardEnable() {
-    if (!is_begin_frame && last_pipeline_state.rasterizerDiscardEnable ==
-        current_pipeline_state.rasterizerDiscardEnable) {
+    if (!m_state_tracker.touchRasterizerDiscard()) {
         return;
     }
-    if (!is_begin_frame) {
-        last_pipeline_state.rasterizerDiscardEnable =
-            current_pipeline_state.rasterizerDiscardEnable;
-    }
-    scheduler.record([enable = last_pipeline_state.rasterizerDiscardEnable](
+    scheduler.record([enable = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::RasterizerDiscard]](
             vk::CommandBuffer cmdbuf) {
             cmdbuf.setRasterizerDiscardEnable(enable);
         });
 }
 
 void VulkanGraphics::UpdateDepthBiasEnable() {
-    if (!is_begin_frame &&
-        last_pipeline_state.depthBiasEnable == current_pipeline_state.depthBiasEnable) {
+    if (!m_state_tracker.touchDepthBiasEnable()) {
         return;
     }
-    if (!is_begin_frame) {
-        last_pipeline_state.depthBiasEnable = current_pipeline_state.depthBiasEnable;
-    }
-    const bool enable = last_pipeline_state.depthBiasEnable;
+
+    const bool enable = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::DepthBias];
     scheduler.record([enable](vk::CommandBuffer cmdbuf) { cmdbuf.setDepthBiasEnable(enable); });
 }
 
@@ -306,66 +293,49 @@ void VulkanGraphics::UpdateVertexInput() {
 }
 
 void VulkanGraphics::UpdateCullMode() {
-    if (!is_begin_frame && last_pipeline_state.cullMode == current_pipeline_state.cullMode &&
-        last_pipeline_state.cullFace == current_pipeline_state.cullFace) {
+    if (!m_state_tracker.touchCullMode()) {
         return;
     }
 
-    if (!is_begin_frame) {
-        last_pipeline_state.cullMode = current_pipeline_state.cullMode;
-        last_pipeline_state.cullFace = current_pipeline_state.cullFace;
-    }
-    scheduler.record([enabled = last_pipeline_state.cullMode,
-            mode = last_pipeline_state.cullFace](vk::CommandBuffer cmdbuf) {
-            cmdbuf.setCullMode(enabled ? CullFace(mode) : vk::CullModeFlagBits::eNone);
+    scheduler.record([
+            mode = m_state_tracker.getPipelineDynamicState().cullMode](vk::CommandBuffer cmdbuf) {
+            cmdbuf.setCullMode(CullFace(mode));
         });
 }
 
 void VulkanGraphics::UpdateDepthCompareOp() {
-    if (!is_begin_frame &&
-        last_pipeline_state.depthComparison == current_pipeline_state.depthComparison) {
+    if (!m_state_tracker.touchDepthComparison()) {
         return;
     }
-    if (!is_begin_frame) {
-        last_pipeline_state.depthComparison = current_pipeline_state.depthComparison;
-    }
-    scheduler.record([op = last_pipeline_state.depthComparison](vk::CommandBuffer cmdbuf) {
-        cmdbuf.setDepthCompareOp(ComparisonOp(static_cast<render::ComparisonOp>(op)));
-    });
+    scheduler.record(
+        [op = m_state_tracker.getPipelineDynamicState().depthComparison](vk::CommandBuffer cmdbuf) {
+            cmdbuf.setDepthCompareOp(ComparisonOp(static_cast<render::ComparisonOp>(op)));
+        });
 }
 
 void VulkanGraphics::UpdateFrontFace() {
-    if (!is_begin_frame) {
-        return;
-    }
     scheduler.record(
         [](vk::CommandBuffer cmdbuf) { cmdbuf.setFrontFace(vk::FrontFace::eCounterClockwise); });
 }
 
 void VulkanGraphics::UpdateStencilOp() {
-    if (!is_begin_frame &&
-        last_pipeline_state.stencil_two_side_enable ==
-        current_pipeline_state.stencil_two_side_enable &&
-        last_pipeline_state.frontStencilOp == current_pipeline_state.frontStencilOp &&
-        last_pipeline_state.backStencilOp == current_pipeline_state.backStencilOp) {
+    if (!m_state_tracker.touchStencilOp()) {
         return;
     }
-    if (!is_begin_frame) {
-        last_pipeline_state.stencil_two_side_enable =
-            current_pipeline_state.stencil_two_side_enable;
-        last_pipeline_state.frontStencilOp = current_pipeline_state.frontStencilOp;
-        last_pipeline_state.backStencilOp = current_pipeline_state.backStencilOp;
-    }
 
-    auto front_fail = StencilOp(last_pipeline_state.frontStencilOp.fail);
-    auto front_pass = StencilOp(last_pipeline_state.frontStencilOp.pass);
-    auto front_depth_fail = StencilOp(last_pipeline_state.frontStencilOp.depthFail);
-    auto front_compare = ComparisonOp(last_pipeline_state.frontStencilOp.compare);
-    if (last_pipeline_state.stencil_two_side_enable) {
-        auto back_fail = StencilOp(last_pipeline_state.backStencilOp.fail);
-        auto back_pass = StencilOp(last_pipeline_state.backStencilOp.pass);
-        auto back_depth_fail = StencilOp(last_pipeline_state.backStencilOp.depthFail);
-        auto back_compare = ComparisonOp(last_pipeline_state.backStencilOp.compare);
+    auto front_fail = StencilOp(m_state_tracker.getPipelineDynamicState().frontStencilOp.fail);
+    auto front_pass = StencilOp(m_state_tracker.getPipelineDynamicState().frontStencilOp.pass);
+    auto front_depth_fail = StencilOp(
+        m_state_tracker.getPipelineDynamicState().frontStencilOp.depthFail);
+    auto front_compare = ComparisonOp(
+        m_state_tracker.getPipelineDynamicState().frontStencilOp.compare);
+    if (m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::StencilTwoSide]) {
+        auto back_fail = StencilOp(m_state_tracker.getPipelineDynamicState().backStencilOp.fail);
+        auto back_pass = StencilOp(m_state_tracker.getPipelineDynamicState().backStencilOp.pass);
+        auto back_depth_fail = StencilOp(
+            m_state_tracker.getPipelineDynamicState().backStencilOp.depthFail);
+        auto back_compare = ComparisonOp(
+            m_state_tracker.getPipelineDynamicState().backStencilOp.compare);
         scheduler.record([front_fail, front_pass, front_depth_fail, front_compare, back_fail,
                 back_pass, back_depth_fail, back_compare](vk::CommandBuffer cmdbuf) {
                 cmdbuf.setStencilOp(vk::StencilFaceFlagBits::eFront, front_fail, front_pass,
@@ -384,14 +354,11 @@ void VulkanGraphics::UpdateStencilOp() {
 }
 
 void VulkanGraphics::UpdateDepthBoundsTestEnable() {
-    if (!is_begin_frame &&
-        last_pipeline_state.depthBoundsTestEnable == current_pipeline_state.depthBoundsTestEnable) {
+    if (!m_state_tracker.touchDepthBoundsTestEnable()) {
         return;
     }
-    if (!is_begin_frame) {
-        last_pipeline_state.depthBoundsTestEnable = current_pipeline_state.depthBoundsTestEnable;
-    }
-    bool enabled = last_pipeline_state.depthBoundsTestEnable;
+    bool enabled = m_state_tracker.getPipelineDynamicState()[
+        DynamicPipelineStateFlags::DepthBoundsTest];
     if (enabled && !device.IsDepthBoundsSupported()) {
         SPDLOG_WARN("Depth bounds is enabled but not supported");
         enabled = false;
@@ -402,64 +369,53 @@ void VulkanGraphics::UpdateDepthBoundsTestEnable() {
 }
 
 void VulkanGraphics::UpdateDepthTestEnable() {
-    if (!is_begin_frame &&
-        last_pipeline_state.depthTestEnable == current_pipeline_state.depthTestEnable) {
+    if (!m_state_tracker.touchDepthTest()) {
         return;
     }
-    if (!is_begin_frame) {
-        last_pipeline_state.depthTestEnable = current_pipeline_state.depthTestEnable;
-    }
-    scheduler.record([enable = last_pipeline_state.depthTestEnable](vk::CommandBuffer cmdbuf) {
-        cmdbuf.setDepthTestEnableEXT(enable);
-    });
+    scheduler.record(
+        [enable = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::DepthTest]](
+            vk::CommandBuffer cmdbuf) {
+            cmdbuf.setDepthTestEnableEXT(enable);
+        });
 }
 
 void VulkanGraphics::UpdateDepthWriteEnable() {
-    if (!is_begin_frame &&
-        last_pipeline_state.depthWriteEnable == current_pipeline_state.depthWriteEnable) {
+    if (!m_state_tracker.touchDepthWrite()) {
         return;
     }
-    if (!is_begin_frame) {
-        last_pipeline_state.depthWriteEnable = current_pipeline_state.depthWriteEnable;
-    }
-    scheduler.record([enable = last_pipeline_state.depthWriteEnable](vk::CommandBuffer cmdbuf) {
-        cmdbuf.setDepthWriteEnableEXT(enable);
-    });
+    scheduler.record(
+        [enable = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::DepthWrite]](
+            vk::CommandBuffer cmdbuf) {
+            cmdbuf.setDepthWriteEnableEXT(enable);
+        });
 }
 
 void VulkanGraphics::UpdateStencilTestEnable() {
-    if (!is_begin_frame &&
-        last_pipeline_state.stencilTestEnable == current_pipeline_state.stencilTestEnable) {
+    if (!m_state_tracker.touchStencilTest()) {
         return;
     }
-    if (!is_begin_frame) {
-        last_pipeline_state.stencilTestEnable = current_pipeline_state.stencilTestEnable;
-    }
-    scheduler.record([enable = last_pipeline_state.stencilTestEnable](vk::CommandBuffer cmdbuf) {
-        cmdbuf.setStencilTestEnable(enable);
-    });
+
+    scheduler.record(
+        [enable = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::StencilTest]
+        ](vk::CommandBuffer cmdbuf) {
+            cmdbuf.setStencilTestEnable(enable);
+        });
 }
 
 void VulkanGraphics::UpdateDepthClampEnable() {
-    if (!is_begin_frame &&
-        last_pipeline_state.depthClampEnable == current_pipeline_state.depthClampEnable) {
+    if (!m_state_tracker.touchDepthClamp()) {
         return;
     }
-    if (!is_begin_frame) {
-        last_pipeline_state.depthClampEnable = current_pipeline_state.depthClampEnable;
-    }
-    const auto enable = last_pipeline_state.depthClampEnable;
+    const auto enable = m_state_tracker.getPipelineDynamicState()[
+        DynamicPipelineStateFlags::DepthClamp];
     scheduler.record([enable](vk::CommandBuffer cmdbuf) { cmdbuf.setDepthClampEnableEXT(enable); });
 }
 
 void VulkanGraphics::UpdateBlending() {
-    if (!is_begin_frame &&
-        last_pipeline_state.colorBlendEnable == current_pipeline_state.colorBlendEnable) {
+    if (!m_state_tracker.touchColorBlending()) {
         return;
     }
-    if (!is_begin_frame) {
-        last_pipeline_state.colorBlendEnable = current_pipeline_state.colorBlendEnable;
-    }
+
     std::array<vk::ColorComponentFlags, 1> setup_masks{};
     for (auto& current : setup_masks) {
         current |= vk::ColorComponentFlagBits::eR;
@@ -470,7 +426,7 @@ void VulkanGraphics::UpdateBlending() {
     scheduler.record(
         [setup_masks](vk::CommandBuffer cmdbuf) { cmdbuf.setColorWriteMaskEXT(0, setup_masks); });
     std::array<VkBool32, 1> setup_enables{VK_FALSE};
-    if (last_pipeline_state.colorBlendEnable) {
+    if (m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::ColorBlend]) {
         setup_enables[0] = VK_TRUE;
     }
     scheduler.record([setup_enables](vk::CommandBuffer cmdbuf) {
@@ -492,41 +448,39 @@ void VulkanGraphics::UpdateBlending() {
 }
 
 void VulkanGraphics::UpdateViewportsState() {
-    if (!is_begin_frame && last_pipeline_state.viewport == current_pipeline_state.viewport) {
+    if (!m_state_tracker.touchViewPort()) {
         return;
     }
-    if (!is_begin_frame) {
-        last_pipeline_state.viewport = current_pipeline_state.viewport;
-    }
     auto view = vk::Viewport()
-                .setX(last_pipeline_state.viewport.x)
-                .setY(last_pipeline_state.viewport.y)
-                .setWidth(last_pipeline_state.viewport.width == 0.f
+                .setX(m_state_tracker.getPipelineDynamicState().viewport.x)
+                .setY(m_state_tracker.getPipelineDynamicState().viewport.y)
+                .setWidth(m_state_tracker.getPipelineDynamicState().viewport.width == 0.f
                               ? 1.f
-                              : last_pipeline_state.viewport.width)
-                .setHeight(last_pipeline_state.viewport.height == 0.f
+                              : m_state_tracker.getPipelineDynamicState().viewport.width)
+                .setHeight(m_state_tracker.getPipelineDynamicState().viewport.height == 0.f
                                ? 1.f
-                               : last_pipeline_state.viewport.height)
-                .setMinDepth(last_pipeline_state.viewport.minDepth)
-                .setMaxDepth(last_pipeline_state.viewport.maxDepth);
+                               : m_state_tracker.getPipelineDynamicState().viewport.height)
+                .setMinDepth(m_state_tracker.getPipelineDynamicState().viewport.minDepth)
+                .setMaxDepth(m_state_tracker.getPipelineDynamicState().viewport.maxDepth);
     scheduler.record([view](vk::CommandBuffer cmdbuf) { cmdbuf.setViewport(0, view); });
     return;
 }
 
 void VulkanGraphics::UpdateScissorsState() {
-    if (!is_begin_frame && last_pipeline_state.scissors == current_pipeline_state.scissors) {
+    if (!m_state_tracker.touchScissor()) {
         return;
     }
-    if (!is_begin_frame) {
-        last_pipeline_state.scissors = current_pipeline_state.scissors;
-    }
     vk::Rect2D scissor;
-    scissor.offset.x = last_pipeline_state.scissors.x;
-    scissor.offset.y = last_pipeline_state.scissors.y;
+    scissor.offset.x = m_state_tracker.getPipelineDynamicState().scissors.x;
+    scissor.offset.y = m_state_tracker.getPipelineDynamicState().scissors.y;
     scissor.extent.width = static_cast<u32>(
-        last_pipeline_state.scissors.width != 0 ? last_pipeline_state.scissors.width : 1);
+        m_state_tracker.getPipelineDynamicState().scissors.width != 0
+            ? m_state_tracker.getPipelineDynamicState().scissors.width
+            : 1);
     scissor.extent.height = static_cast<u32>(
-        last_pipeline_state.scissors.height != 0 ? last_pipeline_state.scissors.height : 1);
+        m_state_tracker.getPipelineDynamicState().scissors.height != 0
+            ? m_state_tracker.getPipelineDynamicState().scissors.height
+            : 1);
     scheduler.record([scissor](vk::CommandBuffer cmdbuf) { cmdbuf.setScissor(0, scissor); });
 }
 
@@ -546,52 +500,40 @@ auto VulkanGraphics::AccelerateDisplay(const frame::FramebufferConfig& config, u
 }
 
 void VulkanGraphics::UpdateDepthBias() {
-    if (!is_begin_frame) {
+    if (!m_state_tracker.touchDepthBias()) {
         return;
     }
     scheduler.record([](vk::CommandBuffer cmdbuf) { cmdbuf.setDepthBias(0.0f, .0f, .0f); });
 }
 
 void VulkanGraphics::UpdateBlendConstants() {
-    if (!is_begin_frame && last_pipeline_state.blendColor == current_pipeline_state.blendColor) {
+    if (!m_state_tracker.touchColorBlendEnable()) {
         return;
     }
-    if (!is_begin_frame) {
-        last_pipeline_state.blendColor = current_pipeline_state.blendColor;
-    }
     const std::array blend_color = {
-        last_pipeline_state.blendColor.r, last_pipeline_state.blendColor.g,
-        last_pipeline_state.blendColor.b, last_pipeline_state.blendColor.a};
+        m_state_tracker.getPipelineDynamicState().blendColor.r,
+        m_state_tracker.getPipelineDynamicState().blendColor.g,
+        m_state_tracker.getPipelineDynamicState().blendColor.b,
+        m_state_tracker.getPipelineDynamicState().blendColor.a};
     scheduler.record(
         [blend_color](vk::CommandBuffer cmdbuf) { cmdbuf.setBlendConstants(blend_color.data()); });
 }
 
 void VulkanGraphics::UpdateDepthBounds() {
-    if (!is_begin_frame) {
+    if (!m_state_tracker.touchDepthBoundsTest()) {
         return;
     }
     scheduler.record([](vk::CommandBuffer cmdbuf) { cmdbuf.setDepthBounds(0, 1); });
 }
 
 void VulkanGraphics::UpdateStencilFaces() {
-    if (!is_begin_frame &&
-        last_pipeline_state.stencil_two_side_enable ==
-        current_pipeline_state.stencil_two_side_enable &&
-        last_pipeline_state.stencilFrontProperties ==
-        current_pipeline_state.stencilFrontProperties &&
-        last_pipeline_state.stencilBackProperties == current_pipeline_state.stencilBackProperties) {
+    if (!m_state_tracker.touchStencilProperties()) {
         return;
     }
-    if (!is_begin_frame) {
-        last_pipeline_state.stencil_two_side_enable =
-            current_pipeline_state.stencil_two_side_enable;
-        last_pipeline_state.stencilFrontProperties = current_pipeline_state.stencilFrontProperties;
-        last_pipeline_state.stencilBackProperties = current_pipeline_state.stencilBackProperties;
-    }
     scheduler.record(
-        [two_sided = last_pipeline_state.stencil_two_side_enable,
-            front_ref = last_pipeline_state.stencilFrontProperties.ref,
-            back_ref = last_pipeline_state.stencilBackProperties.ref](vk::CommandBuffer cmdbuf) {
+        [two_sided = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::StencilTwoSide],
+            front_ref = m_state_tracker.getPipelineDynamicState().stencilFrontProperties.ref,
+            back_ref = m_state_tracker.getPipelineDynamicState().stencilBackProperties.ref](vk::CommandBuffer cmdbuf) {
             const bool set_back = two_sided && front_ref != back_ref;
 
             // Front face
@@ -603,9 +545,9 @@ void VulkanGraphics::UpdateStencilFaces() {
             }
         });
 
-    scheduler.record([two_sided = last_pipeline_state.stencil_two_side_enable,
-            front_mask = last_pipeline_state.stencilFrontProperties.write_mask,
-            back_mask = last_pipeline_state.stencilBackProperties.write_mask](
+    scheduler.record([two_sided = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::StencilTwoSide],
+            front_mask = m_state_tracker.getPipelineDynamicState().stencilFrontProperties.write_mask,
+            back_mask = m_state_tracker.getPipelineDynamicState().stencilBackProperties.write_mask](
             vk::CommandBuffer cmdbuf) {
             const bool set_back = two_sided && front_mask != back_mask;
 
@@ -618,9 +560,9 @@ void VulkanGraphics::UpdateStencilFaces() {
             }
         });
 
-    scheduler.record([two_sided = last_pipeline_state.stencil_two_side_enable,
-            front_mask = last_pipeline_state.stencilFrontProperties.compare_mask,
-            back_mask = last_pipeline_state.stencilBackProperties.compare_mask](
+    scheduler.record([two_sided = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::StencilTwoSide],
+            front_mask = m_state_tracker.getPipelineDynamicState().stencilFrontProperties.compare_mask,
+            back_mask = m_state_tracker.getPipelineDynamicState().stencilBackProperties.compare_mask](
             vk::CommandBuffer cmdbuf) {
             const bool set_back = two_sided && front_mask != back_mask;
 
@@ -635,9 +577,6 @@ void VulkanGraphics::UpdateStencilFaces() {
 }
 
 void VulkanGraphics::UpdateLineWidth() {
-    if (!is_begin_frame) {
-        return;
-    }
     scheduler.record([](vk::CommandBuffer cmdbuf) { cmdbuf.setLineWidth(1); });
 }
 
@@ -751,12 +690,8 @@ void VulkanGraphics::draw(const DrawIndexCommand& command) {
     });
 }
 
-void VulkanGraphics::update_pipeline_state(const DynamicPipelineState2& state) {
-    if (is_begin_frame) {
-        last_pipeline_state = state;
-    } else {
-        current_pipeline_state = state;
-    }
+void VulkanGraphics::update_pipeline_state(const DynamicPipelineState& state) {
+    m_state_tracker.updateState(state);
 }
 
 void VulkanGraphics::TickFrame() {
@@ -770,7 +705,6 @@ void VulkanGraphics::TickFrame() {
         std::scoped_lock lock{buffer_cache.mutex};
         buffer_cache.TickFrame();
     }
-    is_begin_frame = true;
 }
 
 template <typename Func>
@@ -783,9 +717,6 @@ void VulkanGraphics::PrepareDraw(Func&& draw_func) {
     std::scoped_lock lock{buffer_cache.mutex, texture_cache.mutex};
     pipeline->Configure();
     UpdateDynamicStates();
-    if (is_begin_frame) {
-        is_begin_frame = false;
-    }
     draw_func();
     FlushWork();
 }
@@ -807,6 +738,5 @@ void VulkanGraphics::FlushWork() {
     // This submits commands to the Vulkan driver.
     scheduler.flush();
     draw_counter = 0;
-    is_begin_frame = true;
 }
 } // namespace render::vulkan

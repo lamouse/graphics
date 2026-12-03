@@ -6,6 +6,7 @@
 
 #include "common/enum_util.hpp"
 #include <meta>
+#include <iostream>
 
 #include "../pipeline_state.h"
 
@@ -28,6 +29,7 @@ constexpr auto make_invalidation_flags() -> std::bitset<common::enum_count_v<Dir
 
 StateTracker::StateTracker() {
     m_invalidation_flags = make_invalidation_flags();
+    m_dirty_flags = m_invalidation_flags;
 }
 
 void StateTracker::invalidateState() {
@@ -38,21 +40,7 @@ void StateTracker::invalidateCommandBufferState() {
     m_dirty_flags = m_invalidation_flags;
 }
 
-void StateTracker::updateColorBlendingState(const DynamicPipelineState& state) {
-    const bool old_state(m_state[DynamicPipelineStateFlags::ColorBlend]);
-    const bool new_state(state[DynamicPipelineStateFlags::ColorBlend]);
-    if (old_state != new_state) {
-        m_state[DynamicPipelineStateFlags::ColorBlend] = new_state;
-        exchange(Dirty::ColorBlend, true);
-    }else {
-        if (new_state && exchangeCheck(m_state.blendColor, state.blendColor)) {
-            exchange(Dirty::ColorBlend, true);
-        }
-    }
-}
-
 void StateTracker::updateState(const DynamicPipelineState& state) {
-    updateColorBlendingState(state);
     bool update_stencil_two_side = m_state[DynamicPipelineStateFlags::StencilTwoSide]
                                    != state[DynamicPipelineStateFlags::StencilTwoSide];
     const auto pipelineDynamicStaticUpdate = [this, &state](auto flag, auto dirtyFlag) {
@@ -61,17 +49,23 @@ void StateTracker::updateState(const DynamicPipelineState& state) {
             exchange(dirtyFlag, true);
         }
     };
+    pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::ColorBlend, Dirty::ColorBlendEnable);
     pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::StencilTest, Dirty::StencilTest);
     pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::DepthClamp, Dirty::DepthClamp);
     pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::DepthWrite, Dirty::DepthWrite);
-    pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::DepthBias, Dirty::DepthBias);
+    pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::DepthBias, Dirty::DepthBiasEnable);
     pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::DepthTest, Dirty::DepthTest);
-    pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::DepthBoundsTest, Dirty::DepthBoundsTest);
+    pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::DepthBoundsTest,
+                                Dirty::DepthBoundsTestEnable);
     pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::RasterizerDiscard,
                                 Dirty::RasterizerDiscard);
     pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::PrimitiveRestart,
                                 Dirty::PrimitiveRestart);
     pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::StencilTwoSide, Dirty::StencilTwoSide);
+
+    if (exchangeCheck(m_state.blendColor, state.blendColor)) {
+        exchange(Dirty::ColorBlending, true);
+    }
 
     if (exchangeCheck(m_state.stencilFrontProperties, state.stencilFrontProperties)
         || update_stencil_two_side) {

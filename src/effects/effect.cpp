@@ -10,8 +10,6 @@ namespace graphics::effects {
 namespace {
 auto serialize_model_effect_info_to_asset(const ModelEffectInfo& info) -> nlohmann::json {
     nlohmann::json j;
-    nlohmann::json pipeline_state_json =
-        nlohmann::json::parse(info.pipeline_state.to_json_string());
     j["source_path"] = info.source_path;
     j["model_name"] = info.model_name;
     j["shader_name"] = info.shader_name;
@@ -21,7 +19,6 @@ auto serialize_model_effect_info_to_asset(const ModelEffectInfo& info) -> nlohma
     j["copy_local"] = info.copy_local;
     j["split_mesh"] = info.split_mesh;
     j["default_scale"] = info.default_scale;
-    j["pipeline_state"] = pipeline_state_json;
     return j;
 }
 
@@ -36,8 +33,6 @@ auto deserialize_effect_info_from_asset(const nlohmann::json& j) -> ModelEffectI
     info.copy_local = j.value("copy_local", true);
     info.split_mesh = j.value("split_mesh", false);
     info.default_scale = j.value("default_scale", 1.0f);
-    info.pipeline_state =
-        render::DynamicPipelineState2::from_json_string(j["pipeline_state"].dump());
     return info;
 }
 }  // namespace

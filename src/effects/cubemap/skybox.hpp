@@ -36,8 +36,8 @@ class SkyBox {
                                                            .indexCount = sub_mesh[0].indexCount},
                                      shader_hash, "sky box instance", mesh_id, material_resource};
             auto& pipeline_state = sky_box.entity_.getComponent<ecs::DynamicPipeStateComponenet>();
-            pipeline_state.state.depthTestEnable = 1;
-            pipeline_state.state.depthWriteEnable = 0;
+            pipeline_state.state[render::DynamicPipelineStateFlags::DepthTest] = true;
+            pipeline_state.state[render::DynamicPipelineStateFlags::DepthWrite] = false;
 
             sky_box.setUBO<SkyUBO>(&sky_ubo);
         }

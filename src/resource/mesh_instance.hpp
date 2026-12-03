@@ -55,7 +55,8 @@ class MeshInstance : public render::IMeshInstance {
             }
             return {};
         };
-        [[nodiscard]] auto getPipelineState() const -> render::DynamicPipelineState2 override {
+
+        [[nodiscard]] auto getPipelineState() const -> render::DynamicPipelineState override {
             return *pipeline_state;
         }
         [[nodiscard]] auto getMaterialIds() const -> std::span<const render::TextureId> override {
@@ -114,7 +115,7 @@ class MeshInstance : public render::IMeshInstance {
         UBOs ubos{};
         PushConstants* push_constants{nullptr};
         MeshMaterialResource material_resource;
-        render::DynamicPipelineState2* pipeline_state{nullptr};
+        render::DynamicPipelineState* pipeline_state{nullptr};
         std::vector<render::TextureId> materials;
         mutable std::vector<std::span<const std::byte>> ubosSpans{
             std::tuple_size_v<decltype(ubos)>};

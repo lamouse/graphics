@@ -50,46 +50,42 @@ ecs::Entity detail_entity;
     }
 }
 
-void pipeline_state(render::DynamicPipelineState2& state) {
-    bool color_blend_able = state.colorBlendEnable;
+void pipeline_state(render::DynamicPipelineState& state) {
+    bool color_blend_able = state[render::DynamicPipelineStateFlags::ColorBlend];
     ImGui::Checkbox("colorBlendEnable", &color_blend_able);
-    state.colorBlendEnable = color_blend_able;
+    state[render::DynamicPipelineStateFlags::ColorBlend] = color_blend_able;
 
-    bool stencilTestEnable = state.stencilTestEnable;
+    bool stencilTestEnable = state[render::DynamicPipelineStateFlags::StencilTest];
     ImGui::Checkbox("stencilTestEnable", &stencilTestEnable);
-    state.stencilTestEnable = stencilTestEnable;
+    state[render::DynamicPipelineStateFlags::StencilTest] = stencilTestEnable;
 
-    bool depthClampEnable = state.depthClampEnable;
+    bool depthClampEnable = state[render::DynamicPipelineStateFlags::DepthClamp];
     ImGui::Checkbox("depthClampEnable", &depthClampEnable);
-    state.depthClampEnable = depthClampEnable;
+    state[render::DynamicPipelineStateFlags::DepthClamp] = depthClampEnable;
 
-    bool depthWriteEnable = state.depthWriteEnable;
+    bool depthWriteEnable = state[render::DynamicPipelineStateFlags::DepthWrite];
     ImGui::Checkbox("depthWriteEnable", &depthWriteEnable);
-    state.depthWriteEnable = depthWriteEnable;
+    state[render::DynamicPipelineStateFlags::DepthWrite] = depthWriteEnable;
 
-    bool depthTestEnable = state.depthTestEnable;
+    bool depthTestEnable = state[render::DynamicPipelineStateFlags::DepthTest];
     ImGui::Checkbox("depthTestEnable", &depthTestEnable);
-    state.depthTestEnable = depthTestEnable;
+    state[render::DynamicPipelineStateFlags::DepthTest] = depthTestEnable;
 
-    bool depthBoundsTestEnable = state.depthBoundsTestEnable;
+    bool depthBoundsTestEnable = state[render::DynamicPipelineStateFlags::DepthBoundsTest];
     ImGui::Checkbox("depthBoundsTestEnable", &depthBoundsTestEnable);
-    state.depthBoundsTestEnable = depthBoundsTestEnable;
+    state[render::DynamicPipelineStateFlags::DepthBoundsTest] = depthBoundsTestEnable;
 
-    bool cullMode = state.cullMode;
-    ImGui::Checkbox("cullMode", &cullMode);
-    state.cullMode = cullMode;
-
-    bool depthBiasEnable = state.depthBiasEnable;
+    bool depthBiasEnable = state[render::DynamicPipelineStateFlags::DepthBias];
     ImGui::Checkbox("depthBiasEnable", &depthBiasEnable);
-    state.depthBiasEnable = depthBiasEnable;
+    state[render::DynamicPipelineStateFlags::DepthBias] = depthBiasEnable;
 
-    bool rasterizerDiscardEnable = state.rasterizerDiscardEnable;
+    bool rasterizerDiscardEnable = state[render::DynamicPipelineStateFlags::RasterizerDiscard];
     ImGui::Checkbox("rasterizerDiscardEnable", &rasterizerDiscardEnable);
-    state.rasterizerDiscardEnable = rasterizerDiscardEnable;
+    state[render::DynamicPipelineStateFlags::RasterizerDiscard] = rasterizerDiscardEnable;
 
-    bool primitiveRestartEnable = state.primitiveRestartEnable;
+    bool primitiveRestartEnable = state[render::DynamicPipelineStateFlags::PrimitiveRestart];
     ImGui::Checkbox("primitiveRestartEnable", &primitiveRestartEnable);
-    state.primitiveRestartEnable = primitiveRestartEnable;
+    state[render::DynamicPipelineStateFlags::PrimitiveRestart] = primitiveRestartEnable;
 
     ImGui::NewLine();
     ImGui::Separator();
@@ -635,10 +631,10 @@ auto add_model(std::string_view model_path) -> AddModelInfo {
     ImGui::Checkbox("copy local", &model_info->copy_local);
     ImGui::Checkbox("split mesh", &model_info->split_mesh);
     ImGui::SliderFloat("scale", &model_info->default_scale, 0.01f, 10.f);
-    static std::unique_ptr<render::DynamicPipelineState2> current_pipeline_state;
+    static std::unique_ptr<render::DynamicPipelineState> current_pipeline_state;
     if (!current_pipeline_state) {
         current_pipeline_state =
-            std::make_unique<render::DynamicPipelineState2>(model_info->pipeline_state);
+            std::make_unique<render::DynamicPipelineState>(model_info->pipeline_state);
     }
     ImGui::Separator();
     ImGui::Text("Pipeline State:");

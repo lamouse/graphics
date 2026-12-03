@@ -48,7 +48,8 @@ class IMeshInstance {
         [[nodiscard]] auto getPrimitiveTopology() const -> render::PrimitiveTopology {
             return topology;
         }
-        [[nodiscard]] virtual auto getPipelineState() const -> render::DynamicPipelineState2 = 0;
+
+        [[nodiscard]] virtual auto getPipelineState() const -> render::DynamicPipelineState = 0;
         [[nodiscard]] virtual auto getUBOs() const -> std::span<std::span<const std::byte>> = 0;
         [[nodiscard]] auto getRenderCommand() const -> render::RenderCommand {
             return render_command;
