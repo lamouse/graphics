@@ -24,7 +24,7 @@ struct ModelEffectInfo {
         std::string model_name;
         std::string shader_name;
         std::string asset_name;
-        render::DynamicPipelineState pipeline_state;
+        render::DynamicPipelineState2 pipeline_state;
         bool flip_uv{false};
         bool use_mtl{false};
         bool copy_local{true};

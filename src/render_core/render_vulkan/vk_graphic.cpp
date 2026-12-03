@@ -751,7 +751,7 @@ void VulkanGraphics::draw(const DrawIndexCommand& command) {
     });
 }
 
-void VulkanGraphics::update_pipeline_state(const DynamicPipelineState& state) {
+void VulkanGraphics::update_pipeline_state(const DynamicPipelineState2& state) {
     if (is_begin_frame) {
         last_pipeline_state = state;
     } else {

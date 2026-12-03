@@ -155,7 +155,7 @@ enum class IndexFormat : u32 {
     UnsignedInt = 0x2,
 };
 
-struct DynamicPipelineState {
+struct DynamicPipelineState2 {
         union {
                 struct {
                         uint32_t colorBlendEnable : 1;
@@ -218,7 +218,7 @@ struct DynamicPipelineState {
         CullMode cullFace{CullMode::Back};
 
         // 构造函数：设置默认标志位
-        DynamicPipelineState()
+        DynamicPipelineState2()
             : colorBlendEnable(1),
               stencilTestEnable(1),
               depthClampEnable(1),
@@ -234,7 +234,7 @@ struct DynamicPipelineState {
         // viewport, scissors, blendColor 使用 {} 初始化，已为 0
         {}
         [[nodiscard]] auto to_json_string() const -> std::string;
-        static auto from_json_string(const std::string& json_str) -> DynamicPipelineState;
+        static auto from_json_string(const std::string& json_str) -> DynamicPipelineState2;
 };
 
 enum class DynamicPipelineStateFlags : uint16_t {
@@ -250,7 +250,7 @@ enum class DynamicPipelineStateFlags : uint16_t {
     StencilTwoSide = 9,
 };
 
-struct DynamicPipelineState1 {
+struct DynamicPipelineState {
     std::bitset<common::enum_count_v<DynamicPipelineStateFlags>> m_pipelineStateFlags{};
 
     struct BlendColor {
@@ -301,7 +301,7 @@ struct DynamicPipelineState1 {
         return m_pipelineStateFlags[static_cast<std::size_t>(flag)];
     }
 
-    auto setState(DynamicPipelineStateFlags flag, const bool val) noexcept ->DynamicPipelineState1& {
+    auto setState(DynamicPipelineStateFlags flag, const bool val) noexcept ->DynamicPipelineState& {
         m_pipelineStateFlags[static_cast<std::size_t>(flag)] = val;
         return *this;
     }
@@ -314,7 +314,8 @@ struct DynamicPipelineState1 {
         return m_pipelineStateFlags[static_cast<std::size_t>(flag)];
     }
 
-    DynamicPipelineState1();
+    DynamicPipelineState();
+    DynamicPipelineState(const std::initializer_list<DynamicPipelineStateFlags>& list);
 };
 
 }  // namespace render

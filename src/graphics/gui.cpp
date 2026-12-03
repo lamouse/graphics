@@ -50,7 +50,7 @@ ecs::Entity detail_entity;
     }
 }
 
-void pipeline_state(render::DynamicPipelineState& state) {
+void pipeline_state(render::DynamicPipelineState2& state) {
     bool color_blend_able = state.colorBlendEnable;
     ImGui::Checkbox("colorBlendEnable", &color_blend_able);
     state.colorBlendEnable = color_blend_able;
@@ -635,10 +635,10 @@ auto add_model(std::string_view model_path) -> AddModelInfo {
     ImGui::Checkbox("copy local", &model_info->copy_local);
     ImGui::Checkbox("split mesh", &model_info->split_mesh);
     ImGui::SliderFloat("scale", &model_info->default_scale, 0.01f, 10.f);
-    static std::unique_ptr<render::DynamicPipelineState> current_pipeline_state;
+    static std::unique_ptr<render::DynamicPipelineState2> current_pipeline_state;
     if (!current_pipeline_state) {
         current_pipeline_state =
-            std::make_unique<render::DynamicPipelineState>(model_info->pipeline_state);
+            std::make_unique<render::DynamicPipelineState2>(model_info->pipeline_state);
     }
     ImGui::Separator();
     ImGui::Text("Pipeline State:");

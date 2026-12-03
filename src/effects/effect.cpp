@@ -37,7 +37,7 @@ auto deserialize_effect_info_from_asset(const nlohmann::json& j) -> ModelEffectI
     info.split_mesh = j.value("split_mesh", false);
     info.default_scale = j.value("default_scale", 1.0f);
     info.pipeline_state =
-        render::DynamicPipelineState::from_json_string(j["pipeline_state"].dump());
+        render::DynamicPipelineState2::from_json_string(j["pipeline_state"].dump());
     return info;
 }
 }  // namespace

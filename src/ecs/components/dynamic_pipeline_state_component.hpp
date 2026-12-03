@@ -4,7 +4,7 @@
 
 namespace ecs {
 struct DynamicPipeStateComponenet {
-        render::DynamicPipelineState state;
+        render::DynamicPipelineState2 state;
         DynamicPipeStateComponenet() {
             state.viewport.width = static_cast<float>(settings::values.resolution.width);
             state.viewport.height = static_cast<float>(settings::values.resolution.height);

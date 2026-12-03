@@ -86,7 +86,7 @@ class VulkanGraphics : public render::Graphic {
         void UpdateStencilFaces();
         void UpdateLineWidth();
 
-        void update_pipeline_state(const DynamicPipelineState& state);
+        void update_pipeline_state(const DynamicPipelineState2& state);
         const Device& device;
         MemoryAllocator& memory_allocator;
         scheduler::Scheduler& scheduler;
@@ -115,8 +115,8 @@ class VulkanGraphics : public render::Graphic {
             vertex_bindings;
 
         std::unordered_map<VkImageView, unsigned long long> imgui_textures;
-        DynamicPipelineState last_pipeline_state;
-        DynamicPipelineState current_pipeline_state;
+        DynamicPipelineState2 last_pipeline_state;
+        DynamicPipelineState2 current_pipeline_state;
         PrimitiveTopology current_primitive_topology;
         StateTracker& m_state_tracker;
         bool is_begin_frame{true};

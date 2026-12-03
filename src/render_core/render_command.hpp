@@ -12,7 +12,7 @@ struct DrawIndexCommand {
         // see shader_tools/stage.h for stage definition
         std::array<ShaderHash, MAX_DRAW_SHADER_STAGE> shaders{};
         PrimitiveTopology topology{};
-        DynamicPipelineState pipelineState;
+        DynamicPipelineState2 pipelineState;
         std::span<std::span<const std::byte>> ubos;
         std::span<const std::byte> push_constants;
         std::span<const render::TextureId> textures;
@@ -30,7 +30,7 @@ struct DrawInstanceCommand {
         std::span<std::span<const std::byte>> ubos;
         std::span<const std::byte> push_constants;
         std::span<const render::TextureId> textures;
-        DynamicPipelineState pipelineState;
+        DynamicPipelineState2 pipelineState;
         uint32_t instanceCount{};
 };
 
@@ -38,7 +38,7 @@ struct DrawCountCommand {
         // see shader_tools/stage.h for stage definition
         std::array<ShaderHash, MAX_DRAW_SHADER_STAGE> shaders{};
         PrimitiveTopology topology{};
-        DynamicPipelineState pipelineState;
+        DynamicPipelineState2 pipelineState;
         std::span<std::span<const std::byte>> ubos;
         std::span<const std::byte> push_constants;
         std::span<const render::TextureId> textures;
