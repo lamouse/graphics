@@ -11,6 +11,8 @@
 #include <spdlog/spdlog.h>
 namespace render::vulkan {
 class Device;
+class StateTracker;
+
 namespace resource {
 class CommandPool;
 }
@@ -38,7 +40,7 @@ struct RequestsRending {
 
 class Scheduler {
     public:
-        explicit Scheduler(const Device& device);
+        explicit Scheduler(const Device& device, StateTracker& state_tracker_);
         Scheduler(const Scheduler&) = delete;
         Scheduler(Scheduler&&) noexcept = delete;
         auto operator=(const Scheduler&) -> Scheduler& = delete;
@@ -206,6 +208,8 @@ class Scheduler {
         };
 
         const Device& device_;
+        StateTracker& m_state_tracker;
+
         State state_;
         DynamicState dynamic_state;
         void workerThread(std::stop_token stop_token);

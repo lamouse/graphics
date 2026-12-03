@@ -1,7 +1,7 @@
 #include <algorithm>
 
 #include "common/enum_util.hpp"
-#include "swapchain.hpp"
+#include "vk_swapchain.hpp"
 #include "vulkan_common/device.hpp"
 #include "common/settings.hpp"
 #include <spdlog/spdlog.h>

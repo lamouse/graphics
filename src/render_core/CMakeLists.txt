@@ -60,8 +60,8 @@ add_library(${LIB_NAME} STATIC
         render_vulkan/scheduler.hpp
         render_vulkan/staging_buffer_pool.cpp
         render_vulkan/staging_buffer_pool.hpp
-        render_vulkan/swapchain.cpp
-        render_vulkan/swapchain.hpp
+        render_vulkan/vk_swapchain.cpp
+        render_vulkan/vk_swapchain.hpp
         render_vulkan/texture_cache.cpp
         render_vulkan/texture_cache.hpp
         render_vulkan/update_descriptor.cpp
@@ -72,8 +72,8 @@ add_library(${LIB_NAME} STATIC
         render_vulkan/vk_imgui.hpp
         render_vulkan/vk_shader_util.cpp
         render_vulkan/vk_shader_util.hpp
-        render_vulkan/Vk_state_tracker.cpp
-        render_vulkan/Vk_state_tracker.hpp
+        render_vulkan/vk_state_tracker.cpp
+        render_vulkan/vk_state_tracker.hpp
         render_vulkan/present/anti_alias_pass.h
         render_vulkan/present/filters.cpp
         render_vulkan/present/filters.hpp

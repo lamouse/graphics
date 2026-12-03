@@ -9,12 +9,13 @@
 #include <tracy/Tracy.hpp>
 #include "common/settings.hpp"
 
+#include "render_core/render_vulkan/vk_state_tracker.hpp"
+
 #ifdef MemoryBarrier
 #undef MemoryBarrier
 #endif
 
 namespace render::vulkan::scheduler {
-
 void Scheduler::CommandChunk::executeAll(vk::CommandBuffer cmdbuf,
                                          vk::CommandBuffer upload_cmdbuf) {
     auto* command = first;
@@ -30,8 +31,9 @@ void Scheduler::CommandChunk::executeAll(vk::CommandBuffer cmdbuf,
     last = nullptr;
 }
 
-Scheduler::Scheduler(const Device& device)
+Scheduler::Scheduler(const Device& device, StateTracker& state_tracker_)
     : device_{device},
+      m_state_tracker(state_tracker_),
       master_semaphore_{std::make_unique<semaphore::MasterSemaphore>(device)},
       command_pool_{std::make_unique<resource::CommandPool>(master_semaphore_.get(), device)},
       use_dynamic_rendering(settings::values.use_dynamic_rendering.GetValue()) {
@@ -147,6 +149,7 @@ void Scheduler::endPendingOperations() {
         endRenderPass();
     }
 }
+
 auto Scheduler::updateGraphicsPipeline(vk::Pipeline pipeline) -> bool {
     if (state_.graphics_pipeline_ == pipeline) {
         return false;
@@ -161,10 +164,10 @@ void Scheduler::endRendering() {
     }
     record([num_images = num_render_pass_images_, images = render_pass_images_,
             ranges = render_pass_image_ranges_](vk::CommandBuffer cmdbuf) {
-        boost::container::small_vector<vk::ImageMemoryBarrier, 9> barriers;
-        for (size_t i = 0; i < num_images; ++i) {
-            barriers.push_back(
-                vk::ImageMemoryBarrier()
+            boost::container::small_vector<vk::ImageMemoryBarrier, 9> barriers;
+            for (size_t i = 0; i < num_images; ++i) {
+                barriers.push_back(
+                    vk::ImageMemoryBarrier()
                     .setSrcAccessMask(vk::AccessFlagBits::eColorAttachmentWrite |
                                       vk::AccessFlagBits::eDepthStencilAttachmentWrite)
                     .setDstAccessMask(vk::AccessFlagBits::eShaderRead |
@@ -179,13 +182,13 @@ void Scheduler::endRendering() {
                     .setDstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
                     .setImage(images[i])
                     .setSubresourceRange(ranges[i]));
-        }
-        cmdbuf.endRendering();
-        cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eEarlyFragmentTests |
+            }
+            cmdbuf.endRendering();
+            cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eEarlyFragmentTests |
                                    vk::PipelineStageFlagBits::eLateFragmentTests |
                                    vk::PipelineStageFlagBits::eColorAttachmentOutput,
-                               vk::PipelineStageFlagBits::eAllCommands, {}, {}, {}, barriers);
-    });
+                                   vk::PipelineStageFlagBits::eAllCommands, {}, {}, {}, barriers);
+        });
     dynamic_state.begin_rendering = false;
     num_render_pass_images_ = 0;
 }
@@ -196,10 +199,10 @@ void Scheduler::endRenderPass() {
     }
     record([num_images = num_render_pass_images_, images = render_pass_images_,
             ranges = render_pass_image_ranges_](vk::CommandBuffer cmdbuf) {
-        boost::container::small_vector<vk::ImageMemoryBarrier, 9> barriers;
-        for (size_t i = 0; i < num_images; ++i) {
-            barriers.push_back(
-                vk::ImageMemoryBarrier()
+            boost::container::small_vector<vk::ImageMemoryBarrier, 9> barriers;
+            for (size_t i = 0; i < num_images; ++i) {
+                barriers.push_back(
+                    vk::ImageMemoryBarrier()
                     .setSrcAccessMask(vk::AccessFlagBits::eColorAttachmentWrite |
                                       vk::AccessFlagBits::eDepthStencilAttachmentWrite)
                     .setDstAccessMask(vk::AccessFlagBits::eShaderRead |
@@ -214,18 +217,21 @@ void Scheduler::endRenderPass() {
                     .setDstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
                     .setImage(images[i])
                     .setSubresourceRange(ranges[i]));
-        }
-        cmdbuf.endRenderPass();
-        cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eEarlyFragmentTests |
+            }
+            cmdbuf.endRenderPass();
+            cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eEarlyFragmentTests |
                                    vk::PipelineStageFlagBits::eLateFragmentTests |
                                    vk::PipelineStageFlagBits::eColorAttachmentOutput,
-                               vk::PipelineStageFlagBits::eAllCommands, {}, {}, {}, barriers);
-    });
+                                   vk::PipelineStageFlagBits::eAllCommands, {}, {}, {}, barriers);
+        });
     state_.render_pass_ = nullptr;
     num_render_pass_images_ = 0;
 }
 
-void Scheduler::invalidateState() { state_.graphics_pipeline_ = VK_NULL_HANDLE; }
+void Scheduler::invalidateState() {
+    state_.graphics_pipeline_ = VK_NULL_HANDLE;
+    m_state_tracker.invalidateCommandBufferState();
+}
 
 /**
  * @brief 提交一个执行任务到调度器。
@@ -245,21 +251,22 @@ auto Scheduler::submitExecution(vk::Semaphore signal_semaphore, vk::Semaphore wa
 
     const u64 signal_value = master_semaphore_->nextTick();
     recordWithUploadBuffer([signal_semaphore, wait_semaphore, signal_value, this](
-                               vk::CommandBuffer cmdbuf, vk::CommandBuffer upload_cmdbuf) {
-        static constexpr vk::MemoryBarrier WRITE_BARRIER =
-            vk::MemoryBarrier()
+            vk::CommandBuffer cmdbuf, vk::CommandBuffer upload_cmdbuf) {
+            static constexpr vk::MemoryBarrier WRITE_BARRIER =
+                vk::MemoryBarrier()
                 .setSrcAccessMask(vk::AccessFlagBits::eTransferWrite)
                 .setDstAccessMask(vk::AccessFlagBits::eMemoryWrite |
                                   vk::AccessFlagBits::eMemoryRead);
-        upload_cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
-                                      vk::PipelineStageFlagBits::eAllCommands, {}, WRITE_BARRIER,
-                                      {}, {});
-        upload_cmdbuf.end();
-        cmdbuf.end();
-        std::scoped_lock lock{submit_mutex_};
-        master_semaphore_->submitQueue(cmdbuf, upload_cmdbuf, signal_semaphore, wait_semaphore,
-                                       signal_value);
-    });
+            upload_cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
+                                          vk::PipelineStageFlagBits::eAllCommands, {},
+                                          WRITE_BARRIER,
+                                          {}, {});
+            upload_cmdbuf.end();
+            cmdbuf.end();
+            std::scoped_lock lock{submit_mutex_};
+            master_semaphore_->submitQueue(cmdbuf, upload_cmdbuf, signal_semaphore, wait_semaphore,
+                                           signal_value);
+        });
     chunk_->markSubmit();
     dispatchWork();
     return signal_value;
@@ -270,6 +277,7 @@ auto Scheduler::flush(vk::Semaphore signal_semaphore, vk::Semaphore wait_semapho
     const u64 signal_value = submitExecution(signal_semaphore, wait_semaphore);
     return signal_value;
 }
+
 void Scheduler::finish(vk::Semaphore signal_semaphore, VkSemaphore wait_semaphore) {
     // When finishing, we need to wait for the submission to have executed on the device.
     const u64 presubmit_tick = currentTick();
@@ -293,10 +301,10 @@ void Scheduler::requestRender(const RequestRenderPass& render) {
     record([render_pass, framebuffer_handle, render_area](vk::CommandBuffer cmdbuf) {
         cmdbuf.beginRenderPass(
             vk::RenderPassBeginInfo()
-                .setRenderPass(render_pass)
-                .setFramebuffer(framebuffer_handle)
-                .setRenderArea(
-                    vk::Rect2D().setOffset(vk::Offset2D().setX(0).setY(0)).setExtent(render_area)),
+            .setRenderPass(render_pass)
+            .setFramebuffer(framebuffer_handle)
+            .setRenderArea(
+                vk::Rect2D().setOffset(vk::Offset2D().setX(0).setY(0)).setExtent(render_area)),
             vk::SubpassContents::eInline);
     });
     num_render_pass_images_ = render.num_render_pass_images;
@@ -322,28 +330,28 @@ void Scheduler::requestRender(const RequestsRending& render) {
             if (view) {
                 colorAttachments.push_back(
                     vk::RenderingAttachmentInfo()
-                        .setImageView(view)
-                        .setImageLayout(vk::ImageLayout::eGeneral)
-                        .setLoadOp(vk::AttachmentLoadOp::eLoad)
-                        .setStoreOp(vk::AttachmentStoreOp::eStore)
-                        .setClearValue(vk::ClearValue().setColor({1.0f, 1.0f, 1.0f, 1.0f})));
+                    .setImageView(view)
+                    .setImageLayout(vk::ImageLayout::eGeneral)
+                    .setLoadOp(vk::AttachmentLoadOp::eLoad)
+                    .setStoreOp(vk::AttachmentStoreOp::eStore)
+                    .setClearValue(vk::ClearValue().setColor({1.0f, 1.0f, 1.0f, 1.0f})));
             }
         }
 
         vk::RenderingInfo renderingInfo =
             vk::RenderingInfo()
-                .setLayerCount(1)
-                .setRenderArea(vk::Rect2D().setExtent(dynamic_state.render_area_))
-                .setColorAttachments(colorAttachments);
+            .setLayerCount(1)
+            .setRenderArea(vk::Rect2D().setExtent(dynamic_state.render_area_))
+            .setColorAttachments(colorAttachments);
         vk::RenderingAttachmentInfo depthAttachment;
         if (dynamic_state.depth_view) {
             depthAttachment = vk::RenderingAttachmentInfo()
-                                  .setImageView(dynamic_state.depth_view)
-                                  .setImageLayout(vk::ImageLayout::eGeneral)
-                                  .setLoadOp(vk::AttachmentLoadOp::eLoad)
-                                  .setStoreOp(vk::AttachmentStoreOp::eStore)
-                                  .setClearValue(vk::ClearValue().setDepthStencil(
-                                      vk::ClearDepthStencilValue().setDepth(1.f)));
+                              .setImageView(dynamic_state.depth_view)
+                              .setImageLayout(vk::ImageLayout::eGeneral)
+                              .setLoadOp(vk::AttachmentLoadOp::eLoad)
+                              .setStoreOp(vk::AttachmentStoreOp::eStore)
+                              .setClearValue(vk::ClearValue().setDepthStencil(
+                                  vk::ClearDepthStencilValue().setDepth(1.f)));
             depthAttachment.sType = vk::StructureType::eRenderingAttachmentInfo;
             renderingInfo.setPDepthAttachment(&depthAttachment);
         }
@@ -361,5 +369,4 @@ void Scheduler::requestOutsideRenderOperationContext() {
         endRenderPass();
     }
 }
-
-}  // namespace render::vulkan::scheduler
+} // namespace render::vulkan::scheduler

@@ -16,6 +16,7 @@ namespace render::vulkan {
 using ModelId = common::SlotId;
 
 class Device;
+class StateTracker;
 
 struct ModelResource {
         BufferId vertex_buffer_id{};
@@ -32,7 +33,7 @@ struct ModelResource {
 class VulkanGraphics : public render::Graphic {
     public:
         explicit VulkanGraphics(core::frontend::BaseWindow* emu_window_, const Device& device_,
-                                MemoryAllocator& memory_allocator_,
+                                MemoryAllocator& memory_allocator_, StateTracker& state_tracker_,
                                 scheduler::Scheduler& scheduler_, ShaderNotify& shader_notify_);
 
         VulkanGraphics(const VulkanGraphics&) = delete;
@@ -117,7 +118,7 @@ class VulkanGraphics : public render::Graphic {
         DynamicPipelineState last_pipeline_state;
         DynamicPipelineState current_pipeline_state;
         PrimitiveTopology current_primitive_topology;
-
+        StateTracker& m_state_tracker;
         bool is_begin_frame{true};
         bool use_dynamic_render;
 };

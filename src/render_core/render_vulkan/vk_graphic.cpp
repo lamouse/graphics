@@ -2,6 +2,7 @@
 #include "blit_screen.hpp"
 #include "render_core/render_vulkan/format_to_vk.hpp"
 #include "render_core/render_vulkan/compute_pipeline.hpp"
+#include "render_core/render_vulkan/vk_state_tracker.hpp"
 #include <imgui_impl_vulkan.h>
 #include <tracy/Tracy.hpp>
 #include "common/settings.hpp"
@@ -19,10 +20,10 @@ auto buildVertexAttribute(const render::vulkan::Device& device,
     for (const auto& attribute : attributes) {
         attrs.push_back(
             vk::VertexInputAttributeDescription2EXT()
-                .setBinding(0)
-                .setLocation(attribute.location)
-                .setFormat(render::vulkan::VertexFormat(device, attribute.type, attribute.size))
-                .setOffset(attribute.offset));
+            .setBinding(0)
+            .setLocation(attribute.location)
+            .setFormat(render::vulkan::VertexFormat(device, attribute.type, attribute.size))
+            .setOffset(attribute.offset));
     }
 
     return attrs;
@@ -33,25 +34,26 @@ auto buildVertexBinding(std::span<render::VertexBinding> bindings)
     boost::container::static_vector<vk::VertexInputBindingDescription2EXT, 32> vertex_bindings;
     for (auto binding : bindings) {
         vertex_bindings.push_back(vk::VertexInputBindingDescription2EXT()
-                                      .setBinding(binding.binding)
-                                      .setStride(binding.stride)
-                                      .setInputRate(binding.is_instance
-                                                        ? vk::VertexInputRate::eInstance
-                                                        : vk::VertexInputRate::eVertex)
-                                      .setDivisor(binding.divisor));
+                                  .setBinding(binding.binding)
+                                  .setStride(binding.stride)
+                                  .setInputRate(binding.is_instance
+                                                    ? vk::VertexInputRate::eInstance
+                                                    : vk::VertexInputRate::eVertex)
+                                  .setDivisor(binding.divisor));
     }
 
     return vertex_bindings;
 }
-}  // namespace
+} // namespace
 
 namespace render::vulkan {
-
 VulkanGraphics::VulkanGraphics(core::frontend::BaseWindow* emu_window_, const Device& device_,
-                               MemoryAllocator& memory_allocator_, scheduler::Scheduler& scheduler_,
+                               MemoryAllocator& memory_allocator_, StateTracker& state_tracker_,
+                               scheduler::Scheduler& scheduler_,
                                ShaderNotify& shader_notify_)
     : device(device_),
       memory_allocator(memory_allocator_),
+      m_state_tracker(state_tracker_),
       scheduler(scheduler_),
       staging_pool(device, memory_allocator, scheduler),
       descriptor_pool(device, scheduler),
@@ -73,7 +75,8 @@ VulkanGraphics::VulkanGraphics(core::frontend::BaseWindow* emu_window_, const De
       pipeline_cache(device, scheduler, descriptor_pool, guest_descriptor_queue, render_pass_cache,
                      buffer_cache, texture_cache, shader_notify_),
       wfi_event(device.logical().createEvent()),
-      use_dynamic_render(settings::values.use_dynamic_rendering.GetValue()) {}
+      use_dynamic_render(settings::values.use_dynamic_rendering.GetValue()) {
+}
 
 VulkanGraphics::~VulkanGraphics() = default;
 
@@ -98,21 +101,21 @@ void VulkanGraphics::clean(const CleanValue& cleanValue) {
     const vk::Extent2D render_area{cleanValue.width, cleanValue.hight};
     const vk::ClearRect clear_rect =
         vk::ClearRect()
-            .setRect(
-                vk::Rect2D()
-                    .setOffset(vk::Offset2D().setX(cleanValue.offset_x).setY(cleanValue.offset_y))
-                    .setExtent(render_area))
-            .setBaseArrayLayer(0)
-            .setLayerCount(1);
+        .setRect(
+            vk::Rect2D()
+            .setOffset(vk::Offset2D().setX(cleanValue.offset_x).setY(cleanValue.offset_y))
+            .setExtent(render_area))
+        .setBaseArrayLayer(0)
+        .setLayerCount(1);
 
     if (framebuffer->HasAspectColorBit(0)) {
         auto clear_value =
             vk::ClearValue().setColor(vk::ClearColorValue().setFloat32(cleanValue.clear_color));
         const vk::ClearAttachment clear_attachment =
             vk::ClearAttachment()
-                .setAspectMask(vk::ImageAspectFlagBits::eColor)
-                .setColorAttachment(0)
-                .setClearValue(clear_value);
+            .setAspectMask(vk::ImageAspectFlagBits::eColor)
+            .setColorAttachment(0)
+            .setClearValue(clear_value);
         scheduler.record([clear_attachment, clear_rect](vk::CommandBuffer cmdbuf) {
             cmdbuf.clearAttachments(clear_attachment, {clear_rect});
         });
@@ -124,9 +127,9 @@ void VulkanGraphics::clean(const CleanValue& cleanValue) {
         auto clear_depth_value = vk::ClearValue().setDepthStencil(clear_depth);
         const vk::ClearAttachment depth_attachment =
             vk::ClearAttachment()
-                .setAspectMask(vk::ImageAspectFlagBits::eDepth)
-                .setColorAttachment(0)
-                .setClearValue(clear_depth_value);
+            .setAspectMask(vk::ImageAspectFlagBits::eDepth)
+            .setColorAttachment(0)
+            .setClearValue(clear_depth_value);
 
         scheduler.record([depth_attachment, clear_rect](vk::CommandBuffer cmdbuf) {
             cmdbuf.clearAttachments(depth_attachment, {clear_rect});
@@ -154,8 +157,8 @@ void VulkanGraphics::dispatchCompute(const IComputeInstance& instance) {
 
     static constexpr vk::MemoryBarrier READ_BARRIER =
         vk::MemoryBarrier()
-            .setSrcAccessMask(vk::AccessFlagBits::eMemoryWrite)
-            .setDstAccessMask(vk::AccessFlagBits::eMemoryRead);
+        .setSrcAccessMask(vk::AccessFlagBits::eMemoryWrite)
+        .setDstAccessMask(vk::AccessFlagBits::eMemoryRead);
     scheduler.requestOutsideRenderOperationContext();
     scheduler.record([](vk::CommandBuffer cmdbuf) {
         cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
@@ -172,21 +175,21 @@ auto VulkanGraphics::getDrawImage() -> unsigned long long {
     if (!sampler) {
         ::vk::SamplerCreateInfo samplerInfo =
             ::vk::SamplerCreateInfo()
-                .setMagFilter(::vk::Filter::eLinear)
-                .setMinFilter(::vk::Filter::eLinear)
-                .setAddressModeU(::vk::SamplerAddressMode::eRepeat)
-                .setAddressModeV(::vk::SamplerAddressMode::eRepeat)
-                .setAddressModeW(::vk::SamplerAddressMode::eRepeat)
-                .setAnisotropyEnable(VK_TRUE)
-                .setMaxAnisotropy(device.getMaxAnisotropy())
-                .setBorderColor(::vk::BorderColor::eIntOpaqueBlack)
-                .setUnnormalizedCoordinates(VK_FALSE)
-                .setCompareEnable(VK_FALSE)
-                .setCompareOp(::vk::CompareOp::eAlways)
-                .setMipmapMode(::vk::SamplerMipmapMode::eLinear)
-                .setMipLodBias(0.0F)
-                .setMinLod(0.0F)
-                .setMaxLod(1);
+            .setMagFilter(::vk::Filter::eLinear)
+            .setMinFilter(::vk::Filter::eLinear)
+            .setAddressModeU(::vk::SamplerAddressMode::eRepeat)
+            .setAddressModeV(::vk::SamplerAddressMode::eRepeat)
+            .setAddressModeW(::vk::SamplerAddressMode::eRepeat)
+            .setAnisotropyEnable(VK_TRUE)
+            .setMaxAnisotropy(device.getMaxAnisotropy())
+            .setBorderColor(::vk::BorderColor::eIntOpaqueBlack)
+            .setUnnormalizedCoordinates(VK_FALSE)
+            .setCompareEnable(VK_FALSE)
+            .setCompareOp(::vk::CompareOp::eAlways)
+            .setMipmapMode(::vk::SamplerMipmapMode::eLinear)
+            .setMipLodBias(0.0F)
+            .setMinLod(0.0F)
+            .setMaxLod(1);
         sampler = device.logical().CreateSampler(samplerInfo);
     }
     const auto [pair, is_new] =
@@ -239,12 +242,13 @@ void VulkanGraphics::UpdateDynamicStates() {
         }
     }
 }
+
 // 用于启用或禁用 图元重启（Primitive
 // Restart）功能。图元重启功能主要用于在绘制图元（如三角形、线条等）时，
 // 允许在索引缓冲区中插入一个特殊值（称为“重启索引”），以分隔不同的图元序列。
 void VulkanGraphics::UpdatePrimitiveRestartEnable() {
     if (!is_begin_frame && last_pipeline_state.primitiveRestartEnable ==
-                               current_pipeline_state.primitiveRestartEnable) {
+        current_pipeline_state.primitiveRestartEnable) {
         return;
     }
 
@@ -261,7 +265,7 @@ void VulkanGraphics::UpdatePrimitiveRestartEnable() {
 // 用于启用或禁用 光栅化丢弃
 void VulkanGraphics::UpdateRasterizerDiscardEnable() {
     if (!is_begin_frame && last_pipeline_state.rasterizerDiscardEnable ==
-                               current_pipeline_state.rasterizerDiscardEnable) {
+        current_pipeline_state.rasterizerDiscardEnable) {
         return;
     }
     if (!is_begin_frame) {
@@ -269,7 +273,9 @@ void VulkanGraphics::UpdateRasterizerDiscardEnable() {
             current_pipeline_state.rasterizerDiscardEnable;
     }
     scheduler.record([enable = last_pipeline_state.rasterizerDiscardEnable](
-                         vk::CommandBuffer cmdbuf) { cmdbuf.setRasterizerDiscardEnable(enable); });
+            vk::CommandBuffer cmdbuf) {
+            cmdbuf.setRasterizerDiscardEnable(enable);
+        });
 }
 
 void VulkanGraphics::UpdateDepthBiasEnable() {
@@ -310,9 +316,9 @@ void VulkanGraphics::UpdateCullMode() {
         last_pipeline_state.cullFace = current_pipeline_state.cullFace;
     }
     scheduler.record([enabled = last_pipeline_state.cullMode,
-                      mode = last_pipeline_state.cullFace](vk::CommandBuffer cmdbuf) {
-        cmdbuf.setCullMode(enabled ? CullFace(mode) : vk::CullModeFlagBits::eNone);
-    });
+            mode = last_pipeline_state.cullFace](vk::CommandBuffer cmdbuf) {
+            cmdbuf.setCullMode(enabled ? CullFace(mode) : vk::CullModeFlagBits::eNone);
+        });
 }
 
 void VulkanGraphics::UpdateDepthCompareOp() {
@@ -339,7 +345,7 @@ void VulkanGraphics::UpdateFrontFace() {
 void VulkanGraphics::UpdateStencilOp() {
     if (!is_begin_frame &&
         last_pipeline_state.stencil_two_side_enable ==
-            current_pipeline_state.stencil_two_side_enable &&
+        current_pipeline_state.stencil_two_side_enable &&
         last_pipeline_state.frontStencilOp == current_pipeline_state.frontStencilOp &&
         last_pipeline_state.backStencilOp == current_pipeline_state.backStencilOp) {
         return;
@@ -361,14 +367,13 @@ void VulkanGraphics::UpdateStencilOp() {
         auto back_depth_fail = StencilOp(last_pipeline_state.backStencilOp.depthFail);
         auto back_compare = ComparisonOp(last_pipeline_state.backStencilOp.compare);
         scheduler.record([front_fail, front_pass, front_depth_fail, front_compare, back_fail,
-                          back_pass, back_depth_fail, back_compare](vk::CommandBuffer cmdbuf) {
-            cmdbuf.setStencilOp(vk::StencilFaceFlagBits::eFront, front_fail, front_pass,
-                                front_depth_fail, front_compare);
+                back_pass, back_depth_fail, back_compare](vk::CommandBuffer cmdbuf) {
+                cmdbuf.setStencilOp(vk::StencilFaceFlagBits::eFront, front_fail, front_pass,
+                                    front_depth_fail, front_compare);
 
-            cmdbuf.setStencilOp(vk::StencilFaceFlagBits::eBack, back_fail, back_pass,
-                                back_depth_fail, back_compare);
-        });
-
+                cmdbuf.setStencilOp(vk::StencilFaceFlagBits::eBack, back_fail, back_pass,
+                                    back_depth_fail, back_compare);
+            });
     } else {
         scheduler.record(
             [front_fail, front_pass, front_depth_fail, front_compare](vk::CommandBuffer cmdbuf) {
@@ -494,16 +499,16 @@ void VulkanGraphics::UpdateViewportsState() {
         last_pipeline_state.viewport = current_pipeline_state.viewport;
     }
     auto view = vk::Viewport()
-                    .setX(last_pipeline_state.viewport.x)
-                    .setY(last_pipeline_state.viewport.y)
-                    .setWidth(last_pipeline_state.viewport.width == 0.f
-                                  ? 1.f
-                                  : last_pipeline_state.viewport.width)
-                    .setHeight(last_pipeline_state.viewport.height == 0.f
-                                   ? 1.f
-                                   : last_pipeline_state.viewport.height)
-                    .setMinDepth(last_pipeline_state.viewport.minDepth)
-                    .setMaxDepth(last_pipeline_state.viewport.maxDepth);
+                .setX(last_pipeline_state.viewport.x)
+                .setY(last_pipeline_state.viewport.y)
+                .setWidth(last_pipeline_state.viewport.width == 0.f
+                              ? 1.f
+                              : last_pipeline_state.viewport.width)
+                .setHeight(last_pipeline_state.viewport.height == 0.f
+                               ? 1.f
+                               : last_pipeline_state.viewport.height)
+                .setMinDepth(last_pipeline_state.viewport.minDepth)
+                .setMaxDepth(last_pipeline_state.viewport.maxDepth);
     scheduler.record([view](vk::CommandBuffer cmdbuf) { cmdbuf.setViewport(0, view); });
     return;
 }
@@ -571,9 +576,9 @@ void VulkanGraphics::UpdateDepthBounds() {
 void VulkanGraphics::UpdateStencilFaces() {
     if (!is_begin_frame &&
         last_pipeline_state.stencil_two_side_enable ==
-            current_pipeline_state.stencil_two_side_enable &&
+        current_pipeline_state.stencil_two_side_enable &&
         last_pipeline_state.stencilFrontProperties ==
-            current_pipeline_state.stencilFrontProperties &&
+        current_pipeline_state.stencilFrontProperties &&
         last_pipeline_state.stencilBackProperties == current_pipeline_state.stencilBackProperties) {
         return;
     }
@@ -585,8 +590,8 @@ void VulkanGraphics::UpdateStencilFaces() {
     }
     scheduler.record(
         [two_sided = last_pipeline_state.stencil_two_side_enable,
-         front_ref = last_pipeline_state.stencilFrontProperties.ref,
-         back_ref = last_pipeline_state.stencilBackProperties.ref](vk::CommandBuffer cmdbuf) {
+            front_ref = last_pipeline_state.stencilFrontProperties.ref,
+            back_ref = last_pipeline_state.stencilBackProperties.ref](vk::CommandBuffer cmdbuf) {
             const bool set_back = two_sided && front_ref != back_ref;
 
             // Front face
@@ -599,34 +604,34 @@ void VulkanGraphics::UpdateStencilFaces() {
         });
 
     scheduler.record([two_sided = last_pipeline_state.stencil_two_side_enable,
-                      front_mask = last_pipeline_state.stencilFrontProperties.write_mask,
-                      back_mask = last_pipeline_state.stencilBackProperties.write_mask](
-                         vk::CommandBuffer cmdbuf) {
-        const bool set_back = two_sided && front_mask != back_mask;
+            front_mask = last_pipeline_state.stencilFrontProperties.write_mask,
+            back_mask = last_pipeline_state.stencilBackProperties.write_mask](
+            vk::CommandBuffer cmdbuf) {
+            const bool set_back = two_sided && front_mask != back_mask;
 
-        // Front face
-        cmdbuf.setStencilWriteMask(
-            set_back ? vk::StencilFaceFlagBits::eFront : vk::StencilFaceFlagBits::eFrontAndBack,
-            front_mask);
-        if (set_back) {
-            cmdbuf.setStencilWriteMask(vk::StencilFaceFlagBits::eBack, back_mask);
-        }
-    });
+            // Front face
+            cmdbuf.setStencilWriteMask(
+                set_back ? vk::StencilFaceFlagBits::eFront : vk::StencilFaceFlagBits::eFrontAndBack,
+                front_mask);
+            if (set_back) {
+                cmdbuf.setStencilWriteMask(vk::StencilFaceFlagBits::eBack, back_mask);
+            }
+        });
 
     scheduler.record([two_sided = last_pipeline_state.stencil_two_side_enable,
-                      front_mask = last_pipeline_state.stencilFrontProperties.compare_mask,
-                      back_mask = last_pipeline_state.stencilBackProperties.compare_mask](
-                         vk::CommandBuffer cmdbuf) {
-        const bool set_back = two_sided && front_mask != back_mask;
+            front_mask = last_pipeline_state.stencilFrontProperties.compare_mask,
+            back_mask = last_pipeline_state.stencilBackProperties.compare_mask](
+            vk::CommandBuffer cmdbuf) {
+            const bool set_back = two_sided && front_mask != back_mask;
 
-        // Front face
-        cmdbuf.setStencilCompareMask(
-            set_back ? vk::StencilFaceFlagBits::eFront : vk::StencilFaceFlagBits::eFrontAndBack,
-            front_mask);
-        if (set_back) {
-            cmdbuf.setStencilCompareMask(vk::StencilFaceFlagBits::eBack, back_mask);
-        }
-    });
+            // Front face
+            cmdbuf.setStencilCompareMask(
+                set_back ? vk::StencilFaceFlagBits::eFront : vk::StencilFaceFlagBits::eFrontAndBack,
+                front_mask);
+            if (set_back) {
+                cmdbuf.setStencilCompareMask(vk::StencilFaceFlagBits::eBack, back_mask);
+            }
+        });
 }
 
 void VulkanGraphics::UpdateLineWidth() {
@@ -670,7 +675,6 @@ auto VulkanGraphics::uploadTexture(ktxTexture* ktxTexture) -> TextureId {
 }
 
 void VulkanGraphics::draw(const IMeshInstance& instance) {
-
     update_pipeline_state(instance.getPipelineState());
     pipeline_cache.setCurrentShader(instance.vertexShaderHash(), instance.fragmentShaderHash());
     current_modelId = instance.getMeshId();
@@ -747,13 +751,12 @@ void VulkanGraphics::draw(const DrawIndexCommand& command) {
     });
 }
 
-void VulkanGraphics::update_pipeline_state(const DynamicPipelineState& state){
+void VulkanGraphics::update_pipeline_state(const DynamicPipelineState& state) {
     if (is_begin_frame) {
         last_pipeline_state = state;
     } else {
         current_pipeline_state = state;
     }
-
 }
 
 void VulkanGraphics::TickFrame() {
@@ -806,5 +809,4 @@ void VulkanGraphics::FlushWork() {
     draw_counter = 0;
     is_begin_frame = true;
 }
-
-}  // namespace render::vulkan
+} // namespace render::vulkan

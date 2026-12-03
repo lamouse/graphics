@@ -43,12 +43,14 @@ RendererVulkan::RendererVulkan(core::frontend::BaseWindow* window) try
     : RenderBase(window),
       instance(createInstance(VK_API_VERSION_1_3, window->getWindowSystemInfo().type,
                               settings::values.render_debug.GetValue())),
-      debug_messenger(settings::values.render_debug.GetValue() ? createDebugMessenger(*instance)
-                                                               : DebugUtilsMessenger{}),
+      debug_messenger(settings::values.render_debug.GetValue()
+                          ? createDebugMessenger(*instance)
+                          : DebugUtilsMessenger{}),
       surface(createSurface(*instance, window->getWindowSystemInfo())),
       device(createDevice(instance, *surface)),
       memory_allocator(device),
-      scheduler(device),
+      m_state_tracker(),
+      scheduler(device, m_state_tracker),
       swapchain(*surface, device, scheduler, window->getFramebufferLayout().width,
                 window->getFramebufferLayout().height),
       present_manager(*instance, *window, device, memory_allocator, scheduler, swapchain, surface),
@@ -57,7 +59,8 @@ RendererVulkan::RendererVulkan(core::frontend::BaseWindow* window) try
                 ? std::make_unique<ImguiCore>(window, device, scheduler, device.getPhysical(),
                                               *instance)
                 : nullptr),
-      vulkan_graphics(window, device, memory_allocator, scheduler, getShaderNotify()) {
+      vulkan_graphics(window, device, memory_allocator, m_state_tracker, scheduler,
+                      getShaderNotify()) {
 } catch (const std::exception& exception) {
     SPDLOG_ERROR("Vulkan initialization failed with error: {}", exception.what());
     throw std::runtime_error{fmt::format("Vulkan initialization error {}", exception.what())};
@@ -72,7 +75,7 @@ void RendererVulkan::composite(std::span<frame::FramebufferConfig> frame_buffers
         return;
     }
 
-    SCOPE_EXIT->void { window_->OnFrameDisplayed(); };
+    SCOPE_EXIT-> void { window_->OnFrameDisplayed(); };
     if (!window_->IsShown()) {
         return;
     }
@@ -85,9 +88,9 @@ void RendererVulkan::composite(std::span<frame::FramebufferConfig> frame_buffers
     blit_swapchain.DrawToFrame(accelerateDisplay, frame, window_->getFramebufferLayout(),
                                frame_buffers, swapchain.getImageCount(),
                                swapchain.getImageViewFormat());
-    if(settings::values.use_debug_ui && !imgui){
+    if (settings::values.use_debug_ui && !imgui) {
         imgui = std::make_unique<ImguiCore>(window_, device, scheduler, device.getPhysical(),
-                                           *instance);
+                                            *instance);
     }
     if (settings::values.use_debug_ui && imgui && func) {
         imgui->draw(func, frame);
@@ -96,5 +99,4 @@ void RendererVulkan::composite(std::span<frame::FramebufferConfig> frame_buffers
     present_manager.present(frame);
     vulkan_graphics.TickFrame();
 }
-
-}  // namespace render::vulkan
+} // namespace render::vulkan

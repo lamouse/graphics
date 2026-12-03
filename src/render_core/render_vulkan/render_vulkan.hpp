@@ -2,10 +2,11 @@
 #include "render_core/vulkan_common/device.hpp"
 #include "render_core/vulkan_common/memory_allocator.hpp"
 #include "render_core/render_vulkan/present_manager.hpp"
-#include "render_core/render_vulkan/swapchain.hpp"
+#include "render_core/render_vulkan/vk_swapchain.hpp"
 #include "render_core/render_vulkan/scheduler.hpp"
 #include "render_core/render_vulkan/blit_screen.hpp"
 #include "render_core/render_vulkan/vk_graphic.hpp"
+#include "render_core/render_vulkan/vk_state_tracker.hpp"
 
 namespace render::vulkan {
 auto createDevice(const Instance& instance, vk::SurfaceKHR surface) -> Device;
@@ -35,6 +36,7 @@ class RendererVulkan final : public render::RenderBase {
         SurfaceKHR surface;
         Device device;
         MemoryAllocator memory_allocator;
+        StateTracker m_state_tracker;
         scheduler::Scheduler scheduler;
         Swapchain swapchain;
         PresentManager present_manager;
