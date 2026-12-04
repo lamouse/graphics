@@ -36,7 +36,7 @@ class StateTracker {
         StateTracker();
         void invalidateState();
         void invalidateCommandBufferState();
-        auto getPipelineDynamicState() const -> DynamicPipelineState const& { return m_state; }
+        [[nodiscard]] auto getPipelineDynamicState() const -> DynamicPipelineState const& { return m_state; }
         void updateState(const DynamicPipelineState& state);
         auto touchColorBlendEnable() -> bool { return exchange(Dirty::ColorBlendEnable, false); }
         auto touchColorBlending() -> bool { return exchange(Dirty::ColorBlending, false); }
