@@ -23,4 +23,3 @@ target_link_libraries(utils PRIVATE spdlog::spdlog)
 # 设置动态库/静态库生成路径
 set(LIBRARY_OUTPUT_PATH ${CMAKE_BINARY_DIR}/lib)
 set_target_properties(utils PROPERTIES VERSION 0.0.1 SOVERSION 0)
-create_target_directory_groups(utils)

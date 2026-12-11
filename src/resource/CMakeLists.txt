@@ -35,4 +35,3 @@ target_link_libraries(${LIB_RESOURCE_NAME} PUBLIC nlohmann_json::nlohmann_json K
 # 设置动态库/静态库生成路径
 set(LIBRARY_OUTPUT_PATH ${LIB_RESOURCE_NAME}/lib)
 set_target_properties(${LIB_RESOURCE_NAME} PROPERTIES VERSION 0.0.1 SOVERSION 0)
-create_target_directory_groups(${LIB_RESOURCE_NAME})
