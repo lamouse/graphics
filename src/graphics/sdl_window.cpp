@@ -92,7 +92,7 @@ SDLWindow::SDLWindow(std::shared_ptr<input::InputSystem> input_system, int width
     }
     // Create window with Vulkan graphics context
     constexpr auto window_flags = SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE |
-                                          SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN;
+                                  SDL_WINDOW_HIDDEN;
     window_ = SDL_CreateWindow(title.data(), width, height, window_flags);
     if (window_ == nullptr) {
         throw std::runtime_error(
