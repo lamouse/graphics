@@ -9,7 +9,8 @@
 #include <bitset>
 
 namespace render::vulkan {
-enum class Dirty : uint8_t {
+namespace Dirty {
+enum Flags : uint8_t {
     ColorBlendEnable = 0,
     ColorBlending,
     StencilTest,
@@ -30,13 +31,18 @@ enum class Dirty : uint8_t {
     ViewPort,
     Scissor,
 };
+}
 
 class StateTracker {
     public:
         StateTracker();
         void invalidateState();
         void invalidateCommandBufferState();
-        [[nodiscard]] auto getPipelineDynamicState() const -> DynamicPipelineState const& { return m_state; }
+
+        [[nodiscard]] auto getPipelineDynamicState() const -> DynamicPipelineState const& {
+            return m_state;
+        }
+
         void updateState(const DynamicPipelineState& state);
         auto touchColorBlendEnable() -> bool { return exchange(Dirty::ColorBlendEnable, false); }
         auto touchColorBlending() -> bool { return exchange(Dirty::ColorBlending, false); }
@@ -56,7 +62,6 @@ class StateTracker {
             return exchange(Dirty::DepthBoundsTest, false);
         }
 
-
         auto touchRasterizerDiscard() -> bool { return exchange(Dirty::RasterizerDiscard, false); }
         auto touchPrimitiveRestart() -> bool { return exchange(Dirty::PrimitiveRestart, false); }
         auto touchStencilTwoSide() -> bool { return exchange(Dirty::StencilTwoSide, false); }
@@ -67,7 +72,7 @@ class StateTracker {
         auto touchScissor() -> bool { return exchange(Dirty::Scissor, false); }
 
         template <typename T>
-        auto exchangeCheck(T& old_value, T new_value) -> bool {
+        static auto exchangeCheck(T& old_value, T new_value) -> bool {
             const bool result = old_value != new_value;
             if (result) {
                 old_value = new_value;
@@ -76,15 +81,15 @@ class StateTracker {
         }
 
     private:
-        bool exchange(Dirty id, bool new_value) {
-            const bool is_dirty = m_dirty_flags[static_cast<std::size_t>(id)];
-            m_dirty_flags[static_cast<std::size_t>(id)] = new_value;
+        bool exchange(Dirty::Flags id, bool new_value) {
+            const bool is_dirty = m_dirty_flags[id];
+            m_dirty_flags[id] = new_value;
             return is_dirty;
         }
 
         DynamicPipelineState m_state;
-        std::bitset<common::enum_count_v<Dirty>> m_dirty_flags;
-        std::bitset<common::enum_count_v<Dirty>> m_invalidation_flags;
+        std::bitset<common::enum_count_v<Dirty::Flags>> m_dirty_flags;
+        std::bitset<common::enum_count_v<Dirty::Flags>> m_invalidation_flags;
 };
 }
 

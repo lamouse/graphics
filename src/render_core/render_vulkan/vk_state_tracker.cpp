@@ -16,12 +16,12 @@ struct DynamicPipelineState;
 
 namespace render::vulkan {
 namespace {
-constexpr auto make_invalidation_flags() -> std::bitset<common::enum_count_v<Dirty>> {
+constexpr auto make_invalidation_flags() -> std::bitset<common::enum_count_v<Dirty::Flags>> {
     constexpr auto invalidation_flags = std::meta::reflect_constant_array(
-        common::enum_to_array<Dirty>());
-    std::bitset<common::enum_count_v<Dirty>> flags{};
-    template for (constexpr Dirty flag : [:invalidation_flags:]) {
-        flags[static_cast<uint8_t>(flag)] = true;
+        common::enum_to_array<Dirty::Flags>());
+    std::bitset<common::enum_count_v<Dirty::Flags>> flags{};
+    template for (constexpr Dirty::Flags flag : [:invalidation_flags:]) {
+        flags[flag] = true;
     }
     return flags;
 }
