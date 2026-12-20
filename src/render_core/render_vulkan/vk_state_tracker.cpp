@@ -41,27 +41,27 @@ void StateTracker::invalidateCommandBufferState() {
 }
 
 void StateTracker::updateState(const DynamicPipelineState& state) {
-    bool update_stencil_two_side = m_state[DynamicPipelineStateFlags::StencilTwoSide]
-                                   != state[DynamicPipelineStateFlags::StencilTwoSide];
+    const bool update_stencil_two_side = m_state[PipelineState::StencilTwoSide]
+                                         != state[PipelineState::StencilTwoSide];
     const auto pipelineDynamicStaticUpdate = [this, &state](auto flag, auto dirtyFlag) {
         if (m_state[flag] != state[flag]) {
             m_state[flag] = state[flag];
             exchange(dirtyFlag, true);
         }
     };
-    pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::ColorBlend, Dirty::ColorBlendEnable);
-    pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::StencilTest, Dirty::StencilTest);
-    pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::DepthClamp, Dirty::DepthClamp);
-    pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::DepthWrite, Dirty::DepthWrite);
-    pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::DepthBias, Dirty::DepthBiasEnable);
-    pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::DepthTest, Dirty::DepthTest);
-    pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::DepthBoundsTest,
+    pipelineDynamicStaticUpdate(PipelineState::ColorBlend, Dirty::ColorBlendEnable);
+    pipelineDynamicStaticUpdate(PipelineState::StencilTest, Dirty::StencilTest);
+    pipelineDynamicStaticUpdate(PipelineState::DepthClamp, Dirty::DepthClamp);
+    pipelineDynamicStaticUpdate(PipelineState::DepthWrite, Dirty::DepthWrite);
+    pipelineDynamicStaticUpdate(PipelineState::DepthBias, Dirty::DepthBiasEnable);
+    pipelineDynamicStaticUpdate(PipelineState::DepthTest, Dirty::DepthTest);
+    pipelineDynamicStaticUpdate(PipelineState::DepthBoundsTest,
                                 Dirty::DepthBoundsTestEnable);
-    pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::RasterizerDiscard,
+    pipelineDynamicStaticUpdate(PipelineState::RasterizerDiscard,
                                 Dirty::RasterizerDiscard);
-    pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::PrimitiveRestart,
+    pipelineDynamicStaticUpdate(PipelineState::PrimitiveRestart,
                                 Dirty::PrimitiveRestart);
-    pipelineDynamicStaticUpdate(DynamicPipelineStateFlags::StencilTwoSide, Dirty::StencilTwoSide);
+    pipelineDynamicStaticUpdate(PipelineState::StencilTwoSide, Dirty::StencilTwoSide);
 
     if (exchangeCheck(m_state.blendColor, state.blendColor)) {
         exchange(Dirty::ColorBlending, true);

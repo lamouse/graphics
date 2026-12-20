@@ -24,14 +24,14 @@ void FixedPipelineState::Refresh(DynamicFeatures& features) {
 
 DynamicPipelineState::DynamicPipelineState() {
     constexpr auto invalidation_flags = std::meta::reflect_constant_array(
-        common::enum_to_array<DynamicPipelineStateFlags>());
-    template for (constexpr DynamicPipelineStateFlags flag : [:invalidation_flags:]) {
-        m_pipelineStateFlags[static_cast<uint8_t>(flag)] = false;
+        common::enum_to_array<PipelineState::Flags>());
+    template for (constexpr auto flag : [:invalidation_flags:]) {
+        m_pipelineStateFlags[flag] = false;
     }
 }
 
 DynamicPipelineState::DynamicPipelineState(
-    const std::initializer_list<DynamicPipelineStateFlags>& list) {
+    const std::initializer_list<PipelineState::Flags>& list) {
     for (const auto& p : list) {
         (*this)[p] = true;
     }

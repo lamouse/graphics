@@ -149,13 +149,8 @@ struct hash<render::FixedPipelineState> {
 
 }  // namespace std
 namespace render {
-enum class IndexFormat : u32 {
-    UnsignedByte = 0x0,
-    UnsignedShort = 0x1,
-    UnsignedInt = 0x2,
-};
-
-enum class DynamicPipelineStateFlags : uint16_t {
+namespace PipelineState {
+enum Flags : uint16_t {
     ColorBlend = 0,
     StencilTest = 1,
     DepthClamp = 2,
@@ -167,9 +162,17 @@ enum class DynamicPipelineStateFlags : uint16_t {
     PrimitiveRestart = 8,
     StencilTwoSide = 9,
 };
+}
+
+enum class IndexFormat : u32 {
+    UnsignedByte = 0x0,
+    UnsignedShort = 0x1,
+    UnsignedInt = 0x2,
+};
+
 
 struct DynamicPipelineState {
-    std::bitset<common::enum_count_v<DynamicPipelineStateFlags>> m_pipelineStateFlags{};
+    std::bitset<common::enum_count_v<PipelineState::Flags>> m_pipelineStateFlags{};
 
     struct BlendColor {
         float r{};
@@ -215,25 +218,25 @@ struct DynamicPipelineState {
     ViewPort viewport;
     Scissors scissors;
 
-    auto getState(DynamicPipelineStateFlags flag) const noexcept ->bool {
-        return m_pipelineStateFlags[static_cast<std::size_t>(flag)];
+    auto getState(PipelineState::Flags flag) const noexcept -> bool {
+        return m_pipelineStateFlags[flag];
     }
 
-    auto setState(DynamicPipelineStateFlags flag, const bool val) noexcept ->DynamicPipelineState& {
-        m_pipelineStateFlags[static_cast<std::size_t>(flag)] = val;
+    auto setState(PipelineState::Flags flag, const bool val) noexcept -> DynamicPipelineState& {
+        m_pipelineStateFlags[flag] = val;
         return *this;
     }
 
-    auto operator[](DynamicPipelineStateFlags flag) {
-        return m_pipelineStateFlags[static_cast<std::size_t>(flag)];
+    auto operator[](PipelineState::Flags flag) {
+        return m_pipelineStateFlags[flag];
     }
 
-    auto operator[](DynamicPipelineStateFlags flag) const -> bool {
-        return m_pipelineStateFlags[static_cast<std::size_t>(flag)];
+    auto operator[](PipelineState::Flags flag) const -> bool {
+        return m_pipelineStateFlags[flag];
     }
 
     DynamicPipelineState();
-    DynamicPipelineState(const std::initializer_list<DynamicPipelineStateFlags>& list);
+    DynamicPipelineState(const std::initializer_list<PipelineState::Flags>& list);
 };
 
 }  // namespace render

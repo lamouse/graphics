@@ -252,7 +252,8 @@ void VulkanGraphics::UpdatePrimitiveRestartEnable() {
     }
 
     scheduler.record(
-        [enable = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::PrimitiveRestart]](vk::CommandBuffer cmdbuf) {
+        [enable = m_state_tracker.getPipelineDynamicState()[PipelineState::PrimitiveRestart]](
+            vk::CommandBuffer cmdbuf) {
             cmdbuf.setPrimitiveRestartEnableEXT(enable);
         });
 }
@@ -262,7 +263,8 @@ void VulkanGraphics::UpdateRasterizerDiscardEnable() {
     if (!m_state_tracker.touchRasterizerDiscard()) {
         return;
     }
-    scheduler.record([enable = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::RasterizerDiscard]](
+    scheduler.record(
+        [enable = m_state_tracker.getPipelineDynamicState()[PipelineState::RasterizerDiscard]](
             vk::CommandBuffer cmdbuf) {
             cmdbuf.setRasterizerDiscardEnable(enable);
         });
@@ -273,7 +275,7 @@ void VulkanGraphics::UpdateDepthBiasEnable() {
         return;
     }
 
-    const bool enable = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::DepthBias];
+    const bool enable = m_state_tracker.getPipelineDynamicState()[PipelineState::DepthBias];
     scheduler.record([enable](vk::CommandBuffer cmdbuf) { cmdbuf.setDepthBiasEnable(enable); });
 }
 
@@ -329,7 +331,7 @@ void VulkanGraphics::UpdateStencilOp() {
         m_state_tracker.getPipelineDynamicState().frontStencilOp.depthFail);
     auto front_compare = ComparisonOp(
         m_state_tracker.getPipelineDynamicState().frontStencilOp.compare);
-    if (m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::StencilTwoSide]) {
+    if (m_state_tracker.getPipelineDynamicState()[PipelineState::StencilTwoSide]) {
         auto back_fail = StencilOp(m_state_tracker.getPipelineDynamicState().backStencilOp.fail);
         auto back_pass = StencilOp(m_state_tracker.getPipelineDynamicState().backStencilOp.pass);
         auto back_depth_fail = StencilOp(
@@ -358,7 +360,7 @@ void VulkanGraphics::UpdateDepthBoundsTestEnable() {
         return;
     }
     bool enabled = m_state_tracker.getPipelineDynamicState()[
-        DynamicPipelineStateFlags::DepthBoundsTest];
+        PipelineState::DepthBoundsTest];
     if (enabled && !device.IsDepthBoundsSupported()) {
         SPDLOG_WARN("Depth bounds is enabled but not supported");
         enabled = false;
@@ -373,7 +375,7 @@ void VulkanGraphics::UpdateDepthTestEnable() {
         return;
     }
     scheduler.record(
-        [enable = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::DepthTest]](
+        [enable = m_state_tracker.getPipelineDynamicState()[PipelineState::DepthTest]](
             vk::CommandBuffer cmdbuf) {
             cmdbuf.setDepthTestEnableEXT(enable);
         });
@@ -384,7 +386,7 @@ void VulkanGraphics::UpdateDepthWriteEnable() {
         return;
     }
     scheduler.record(
-        [enable = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::DepthWrite]](
+        [enable = m_state_tracker.getPipelineDynamicState()[PipelineState::DepthWrite]](
             vk::CommandBuffer cmdbuf) {
             cmdbuf.setDepthWriteEnableEXT(enable);
         });
@@ -396,7 +398,7 @@ void VulkanGraphics::UpdateStencilTestEnable() {
     }
 
     scheduler.record(
-        [enable = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::StencilTest]
+        [enable = m_state_tracker.getPipelineDynamicState()[PipelineState::StencilTest]
         ](vk::CommandBuffer cmdbuf) {
             cmdbuf.setStencilTestEnable(enable);
         });
@@ -407,7 +409,7 @@ void VulkanGraphics::UpdateDepthClampEnable() {
         return;
     }
     const auto enable = m_state_tracker.getPipelineDynamicState()[
-        DynamicPipelineStateFlags::DepthClamp];
+        PipelineState::DepthClamp];
     scheduler.record([enable](vk::CommandBuffer cmdbuf) { cmdbuf.setDepthClampEnableEXT(enable); });
 }
 
@@ -426,7 +428,7 @@ void VulkanGraphics::UpdateBlending() {
     scheduler.record(
         [setup_masks](vk::CommandBuffer cmdbuf) { cmdbuf.setColorWriteMaskEXT(0, setup_masks); });
     std::array<VkBool32, 1> setup_enables{VK_FALSE};
-    if (m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::ColorBlend]) {
+    if (m_state_tracker.getPipelineDynamicState()[PipelineState::ColorBlend]) {
         setup_enables[0] = VK_TRUE;
     }
     scheduler.record([setup_enables](vk::CommandBuffer cmdbuf) {
@@ -531,7 +533,7 @@ void VulkanGraphics::UpdateStencilFaces() {
         return;
     }
     scheduler.record(
-        [two_sided = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::StencilTwoSide],
+        [two_sided = m_state_tracker.getPipelineDynamicState()[PipelineState::StencilTwoSide],
             front_ref = m_state_tracker.getPipelineDynamicState().stencilFrontProperties.ref,
             back_ref = m_state_tracker.getPipelineDynamicState().stencilBackProperties.ref](vk::CommandBuffer cmdbuf) {
             const bool set_back = two_sided && front_ref != back_ref;
@@ -545,7 +547,8 @@ void VulkanGraphics::UpdateStencilFaces() {
             }
         });
 
-    scheduler.record([two_sided = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::StencilTwoSide],
+    scheduler.record(
+        [two_sided = m_state_tracker.getPipelineDynamicState()[PipelineState::StencilTwoSide],
             front_mask = m_state_tracker.getPipelineDynamicState().stencilFrontProperties.write_mask,
             back_mask = m_state_tracker.getPipelineDynamicState().stencilBackProperties.write_mask](
             vk::CommandBuffer cmdbuf) {
@@ -560,7 +563,8 @@ void VulkanGraphics::UpdateStencilFaces() {
             }
         });
 
-    scheduler.record([two_sided = m_state_tracker.getPipelineDynamicState()[DynamicPipelineStateFlags::StencilTwoSide],
+    scheduler.record(
+        [two_sided = m_state_tracker.getPipelineDynamicState()[PipelineState::StencilTwoSide],
             front_mask = m_state_tracker.getPipelineDynamicState().stencilFrontProperties.compare_mask,
             back_mask = m_state_tracker.getPipelineDynamicState().stencilBackProperties.compare_mask](
             vk::CommandBuffer cmdbuf) {

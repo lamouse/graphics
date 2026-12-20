@@ -51,41 +51,41 @@ ecs::Entity detail_entity;
 }
 
 void pipeline_state(render::DynamicPipelineState& state) {
-    bool color_blend_able = state[render::DynamicPipelineStateFlags::ColorBlend];
+    bool color_blend_able = state[render::PipelineState::ColorBlend];
     ImGui::Checkbox("colorBlendEnable", &color_blend_able);
-    state[render::DynamicPipelineStateFlags::ColorBlend] = color_blend_able;
+    state[render::PipelineState::ColorBlend] = color_blend_able;
 
-    bool stencilTestEnable = state[render::DynamicPipelineStateFlags::StencilTest];
+    bool stencilTestEnable = state[render::PipelineState::StencilTest];
     ImGui::Checkbox("stencilTestEnable", &stencilTestEnable);
-    state[render::DynamicPipelineStateFlags::StencilTest] = stencilTestEnable;
+    state[render::PipelineState::StencilTest] = stencilTestEnable;
 
-    bool depthClampEnable = state[render::DynamicPipelineStateFlags::DepthClamp];
+    bool depthClampEnable = state[render::PipelineState::DepthClamp];
     ImGui::Checkbox("depthClampEnable", &depthClampEnable);
-    state[render::DynamicPipelineStateFlags::DepthClamp] = depthClampEnable;
+    state[render::PipelineState::DepthClamp] = depthClampEnable;
 
-    bool depthWriteEnable = state[render::DynamicPipelineStateFlags::DepthWrite];
+    bool depthWriteEnable = state[render::PipelineState::DepthWrite];
     ImGui::Checkbox("depthWriteEnable", &depthWriteEnable);
-    state[render::DynamicPipelineStateFlags::DepthWrite] = depthWriteEnable;
+    state[render::PipelineState::DepthWrite] = depthWriteEnable;
 
-    bool depthTestEnable = state[render::DynamicPipelineStateFlags::DepthTest];
+    bool depthTestEnable = state[render::PipelineState::DepthTest];
     ImGui::Checkbox("depthTestEnable", &depthTestEnable);
-    state[render::DynamicPipelineStateFlags::DepthTest] = depthTestEnable;
+    state[render::PipelineState::DepthTest] = depthTestEnable;
 
-    bool depthBoundsTestEnable = state[render::DynamicPipelineStateFlags::DepthBoundsTest];
+    bool depthBoundsTestEnable = state[render::PipelineState::DepthBoundsTest];
     ImGui::Checkbox("depthBoundsTestEnable", &depthBoundsTestEnable);
-    state[render::DynamicPipelineStateFlags::DepthBoundsTest] = depthBoundsTestEnable;
+    state[render::PipelineState::DepthBoundsTest] = depthBoundsTestEnable;
 
-    bool depthBiasEnable = state[render::DynamicPipelineStateFlags::DepthBias];
+    bool depthBiasEnable = state[render::PipelineState::DepthBias];
     ImGui::Checkbox("depthBiasEnable", &depthBiasEnable);
-    state[render::DynamicPipelineStateFlags::DepthBias] = depthBiasEnable;
+    state[render::PipelineState::DepthBias] = depthBiasEnable;
 
-    bool rasterizerDiscardEnable = state[render::DynamicPipelineStateFlags::RasterizerDiscard];
+    bool rasterizerDiscardEnable = state[render::PipelineState::RasterizerDiscard];
     ImGui::Checkbox("rasterizerDiscardEnable", &rasterizerDiscardEnable);
-    state[render::DynamicPipelineStateFlags::RasterizerDiscard] = rasterizerDiscardEnable;
+    state[render::PipelineState::RasterizerDiscard] = rasterizerDiscardEnable;
 
-    bool primitiveRestartEnable = state[render::DynamicPipelineStateFlags::PrimitiveRestart];
+    bool primitiveRestartEnable = state[render::PipelineState::PrimitiveRestart];
     ImGui::Checkbox("primitiveRestartEnable", &primitiveRestartEnable);
-    state[render::DynamicPipelineStateFlags::PrimitiveRestart] = primitiveRestartEnable;
+    state[render::PipelineState::PrimitiveRestart] = primitiveRestartEnable;
 
     ImGui::NewLine();
     ImGui::Separator();
