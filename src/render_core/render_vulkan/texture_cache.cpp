@@ -437,7 +437,7 @@ TextureImageView::TextureImageView(TextureCacheRuntime& runtime, const texture::
     using shader::TextureType;
     const vk::ImageAspectFlags aspect_mask = ImageAspectMask(info.format);
     const auto format_info = device->surfaceFormat(FormatType::Optimal, true, format);
-    const vk::ImageViewUsageCreateInfo image_view_usage{image.UsageFlags()};
+    const vk::ImageViewUsageCreateInfo image_view_usage{.usage = image.UsageFlags()};
     const vk::ImageViewCreateInfo create_info =
         vk::ImageViewCreateInfo()
             .setImage(image.Handle())
@@ -508,7 +508,8 @@ TextureSampler::TextureSampler(TextureCacheRuntime& runtime, SamplerReduction re
     if (arbitrary_borders) {
         pnext = &border_ci;
     }
-    const vk::SamplerReductionModeCreateInfoEXT reduction_ci{samplerReduction(reduction), pnext};
+    const vk::SamplerReductionModeCreateInfoEXT reduction_ci{
+        .pNext = pnext, .reductionMode = samplerReduction(reduction)};
     if (runtime.device.isExtSamplerFilterMinmaxSupported()) {
         pnext = &reduction_ci;
     } else if (reduction_ci.reductionMode != vk::SamplerReductionMode::eWeightedAverage) {
@@ -557,8 +558,9 @@ TextureSampler::TextureSampler(TextureCacheRuntime& runtime, SamplerPreset prese
         pnext = &border_ci;
     }
     vk::SamplerReductionModeCreateInfoEXT reduction_ci;
-    auto setReduction = [&](SamplerReduction reduction) -> void {
-        reduction_ci = vk::SamplerReductionModeCreateInfoEXT{samplerReduction(reduction), pnext};
+    auto setReduction = [&](const SamplerReduction& reduction) -> void {
+        reduction_ci = vk::SamplerReductionModeCreateInfoEXT{
+            .pNext = pnext, .reductionMode = samplerReduction(reduction)};
         if (runtime.device.isExtSamplerFilterMinmaxSupported()) {
             pnext = &reduction_ci;
         } else if (reduction_ci.reductionMode != vk::SamplerReductionMode::eWeightedAverage) {
@@ -579,7 +581,7 @@ TextureSampler::TextureSampler(TextureCacheRuntime& runtime, SamplerPreset prese
                 .setAddressModeV(samplerAddressMode)
                 .setAddressModeW(samplerAddressMode)
                 .setMipLodBias(.0f)
-                .setAnisotropyEnable(static_cast<VkBool32>(anisotropy > 1.0F ? VK_TRUE : VK_FALSE))
+                .setAnisotropyEnable(anisotropy > 1.0F ? VK_TRUE : VK_FALSE)
                 .setMaxAnisotropy(anisotropy)
                 .setCompareEnable(VK_FALSE)
                 .setCompareOp(::vk::CompareOp::eLessOrEqual)

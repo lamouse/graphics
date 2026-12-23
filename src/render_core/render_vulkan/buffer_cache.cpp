@@ -97,12 +97,11 @@ auto BaseBufferCache::View(u32 offset, u32 size, surface::PixelFormat format) ->
         .offset = offset,
         .size = size,
         .format = format,
-        .handle = device->logical().CreateBufferView({
-            {},
-            *buffer,
-            device->surfaceFormat(FormatType::Buffer, false, format).format,
-            offset,
-            size,
+        .handle = device->logical().CreateBufferView(vk::BufferViewCreateInfo{
+            .buffer = *buffer,
+            .format = device->surfaceFormat(FormatType::Buffer, false, format).format,
+            .offset = offset,
+            .range = size,
         }),
     });
     return *views.back().handle;
@@ -164,11 +163,12 @@ void BufferCacheRuntime::CopyBuffer(vk::Buffer dst_buffer, vk::Buffer src_buffer
         return;
     }
     static constexpr vk::MemoryBarrier READ_BARRIER{
-        vk::AccessFlagBits::eMemoryWrite,
-        vk::AccessFlagBits::eTransferRead | vk::AccessFlagBits::eTransferWrite};
+        .srcAccessMask = vk::AccessFlagBits::eMemoryWrite,
+        .dstAccessMask = vk::AccessFlagBits::eTransferRead | vk::AccessFlagBits::eTransferWrite,
+    };
     static constexpr vk::MemoryBarrier WRITE_BARRIER{
-        vk::AccessFlagBits::eTransferWrite,
-        vk::AccessFlagBits::eMemoryRead | vk::AccessFlagBits::eMemoryWrite,
+        .srcAccessMask = vk::AccessFlagBits::eTransferWrite,
+        .dstAccessMask = vk::AccessFlagBits::eMemoryRead | vk::AccessFlagBits::eMemoryWrite,
     };
 
     // Measuring a popular game, this number never exceeds the specified size once data is warmed up
@@ -202,12 +202,12 @@ void BufferCacheRuntime::ClearBuffer(vk::Buffer dest_buffer, u32 offset, size_t 
         return;
     }
     static constexpr vk::MemoryBarrier READ_BARRIER{
-        vk::AccessFlagBits::eMemoryWrite,
-        vk::AccessFlagBits::eTransferWrite | vk::AccessFlagBits::eTransferRead,
+        .srcAccessMask = vk::AccessFlagBits::eMemoryWrite,
+        .dstAccessMask = vk::AccessFlagBits::eTransferWrite | vk::AccessFlagBits::eTransferRead,
     };
     static constexpr vk::MemoryBarrier WRITE_BARRIER{
-        vk::AccessFlagBits::eTransferWrite,
-        vk::AccessFlagBits::eMemoryWrite | vk::AccessFlagBits::eMemoryRead,
+        .srcAccessMask = vk::AccessFlagBits::eTransferWrite,
+        .dstAccessMask = vk::AccessFlagBits::eMemoryWrite | vk::AccessFlagBits::eMemoryRead,
     };
 
     scheduler.requestOutsideRenderOperationContext();

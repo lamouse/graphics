@@ -238,7 +238,7 @@ class Instance : public wrapper::Handle<vk::Instance, wrapper::NoOwner> {
     public:
         /// Creates a Vulkan instance.
         /// @throw Exception on initialization error.
-        static auto Create(u32 version, std::span<const char*> layers,
+        static auto Create(const vk::ApplicationInfo& appInfo, std::span<const char*> layers,
                            std::span<const char*> extensions) -> Instance;
 
         /// Enumerates physical devices.
@@ -588,12 +588,15 @@ class LogicDevice : public wrapper::Handle<vk::Device, wrapper::NoOwner> {
 
         [[nodiscard]] auto createShaderModel(const vk::ShaderModuleCreateInfo&) const
             -> ShaderModule;
+        [[nodiscard]] auto createShaderModel(std::span<const uint32_t> code) const
+            -> ShaderModule;
+        [[nodiscard]] auto createShaderModel(std::span<uint32_t> code) const -> ShaderModule;
         [[nodiscard]] auto createDescriptorUpdateTemplate(
             const vk::DescriptorUpdateTemplateCreateInfo&) const -> DescriptorUpdateTemplate;
         [[nodiscard]] auto createDescriptorPool(const vk::DescriptorPoolCreateInfo&) const
             -> VulkanDescriptorPool;
 
-        [[nodiscard]] auto tryAllocateMemory(const VkMemoryAllocateInfo& ai) const noexcept
+        [[nodiscard]] auto tryAllocateMemory(const vk::MemoryAllocateInfo& ai) const noexcept
             -> DeviceMemory;
 
         [[nodiscard]] auto createCommandPool(const vk::CommandPoolCreateInfo& ci) const

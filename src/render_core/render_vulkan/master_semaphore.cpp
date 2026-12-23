@@ -76,7 +76,7 @@ void MasterSemaphore::waitThread(std::stop_token token) {
 auto MasterSemaphore::getFreeFence() -> Fence {
     std::scoped_lock lock{free_mutex_};
     if (free_queue_.empty()) {
-        static constexpr VkFenceCreateInfo fence_ci{};
+        static constexpr vk::FenceCreateInfo fence_ci{};
         return device_.logical().createFence(fence_ci);
     }
 

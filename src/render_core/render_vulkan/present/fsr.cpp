@@ -1,7 +1,6 @@
 #include "fsr.hpp"
 #include "vulkan_common/device.hpp"
 #include "render_vulkan/scheduler.hpp"
-#include "render_vulkan/vk_shader_util.hpp"
 #include "vulkan_utils.hpp"
 #include "common/settings.hpp"
 #include "render_core/fsr.h"
@@ -47,18 +46,18 @@ void FSR::CreateImages() {
 void FSR::CreateSampler() { m_sampler = present::utils::CreateBilinearSampler(m_device); }
 
 void FSR::CreateShaders() {
-    m_vert_shader = utils::buildShader(m_device.getLogical(), VULKAN_FIDELITYFX_FSR_VERT_SPV);
+    m_vert_shader = m_device.logical().createShaderModel(VULKAN_FIDELITYFX_FSR_VERT_SPV);
 
     if (m_device.isFloat16Supported()) {
         m_easu_shader =
-            utils::buildShader(m_device.getLogical(), VULKAN_FIDELITYFX_FSR_EASU_FP16_FRAG_SPV);
+            m_device.logical().createShaderModel(VULKAN_FIDELITYFX_FSR_EASU_FP16_FRAG_SPV);
         m_rcas_shader =
-            utils::buildShader(m_device.getLogical(), VULKAN_FIDELITYFX_FSR_RCAS_FP16_FRAG_SPV);
+            m_device.logical().createShaderModel(VULKAN_FIDELITYFX_FSR_RCAS_FP16_FRAG_SPV);
     } else {
         m_easu_shader =
-            utils::buildShader(m_device.getLogical(), VULKAN_FIDELITYFX_FSR_EASU_FP32_FRAG_SPV);
+            m_device.logical().createShaderModel(VULKAN_FIDELITYFX_FSR_EASU_FP32_FRAG_SPV);
         m_rcas_shader =
-            utils::buildShader(m_device.getLogical(), VULKAN_FIDELITYFX_FSR_RCAS_FP32_FRAG_SPV);
+            m_device.logical().createShaderModel(VULKAN_FIDELITYFX_FSR_RCAS_FP32_FRAG_SPV);
     }
 }
 
@@ -85,16 +84,18 @@ void FSR::CreateDescriptorSets() {
 }
 
 void FSR::CreatePipelineLayouts() {
-    const vk::PushConstantRange range{
-        vk::ShaderStageFlagBits::eFragment,
-        0,
-        sizeof(PushConstants),
-    };
-    vk::PipelineLayoutCreateInfo ci{
-        {}, 1, m_descriptor_set_layout.address(), 1, &range,
+    constexpr vk::PushConstantRange range{
+        .stageFlags = vk::ShaderStageFlagBits::eFragment,
+        .offset = 0,
+        .size = sizeof(PushConstants),
     };
 
-    m_pipeline_layout = m_device.logical().createPipelineLayout(ci);
+    m_pipeline_layout = m_device.logical().createPipelineLayout(vk::PipelineLayoutCreateInfo{
+        .setLayoutCount = 1,
+        .pSetLayouts = m_descriptor_set_layout.address(),
+        .pushConstantRangeCount = 1,
+        .pPushConstantRanges = &range,
+    });
 }
 
 void FSR::CreatePipelines() {

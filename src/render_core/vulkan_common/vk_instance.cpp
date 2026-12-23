@@ -115,17 +115,14 @@ auto createInstance(uint32_t required_version, core::frontend::WindowSystemType 
             VK_VERSION_MINOR(available_version));
         throw std::runtime_error("Required Vulkan version is not available");
     }
-    uint32_t version = VK_MAKE_VERSION(1, 3, 0);
-    uint32_t app_version = VK_MAKE_VERSION(0, 1, 0);
-    ::vk::ApplicationInfo appInfo{"graphics", app_version, "NO engine", app_version, version};
-    ::vk::InstanceCreateInfo createInfo;
-    createInfo
-        .setPApplicationInfo(&appInfo)
-#ifdef __APPLE__
-        .setFlags(::vk::InstanceCreateFlagBits::eEnumeratePortabilityKHR)
-#endif
-        .setPEnabledLayerNames(layers)
-        .setPEnabledExtensionNames(extensions);
-    return Instance::Create(version, layers, extensions);
+
+    constexpr ::vk::ApplicationInfo appInfo{
+        .pApplicationName = "graphics",
+        .applicationVersion = VK_MAKE_VERSION(1, 0, 0),
+        .pEngineName = "No Engine",
+        .engineVersion = VK_MAKE_VERSION(1 ,0, 0),
+        .apiVersion = vk::ApiVersion13
+    };
+    return Instance::Create(appInfo, layers, extensions);
 }
 }  // namespace render::vulkan

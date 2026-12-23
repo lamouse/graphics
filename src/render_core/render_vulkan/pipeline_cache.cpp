@@ -9,7 +9,6 @@
 #include "render_core/vulkan_common/device.hpp"
 #include "common/settings.hpp"
 #include "render_core/render_vulkan/compute_pipeline.hpp"
-#include "render_core/render_vulkan/vk_shader_util.hpp"
 #include "shader_tools/shader_compile.hpp"
 #include <xxhash.h>
 namespace render::vulkan {
@@ -78,7 +77,8 @@ PipelineCache::PipelineCache(const Device& device, scheduler::Scheduler& schedul
 
 void PipelineCache::loadPipelineCacheFromDisk() {
     if (use_vulkan_pipeline_cache) {
-        auto pipeline_cache_dir = common::FS::get_module_path(common::FS::ModuleType::Cache) /= PIPELINE_CACHE_PATH;
+        auto pipeline_cache_dir = common::FS::get_module_path(common::FS::ModuleType::Cache) /=
+            PIPELINE_CACHE_PATH;
         common::FS::create_dir(pipeline_cache_dir.string());
         std::vector<char> cacheData;
 
@@ -111,14 +111,12 @@ void PipelineCache::loadPipelineCacheFromDisk() {
                 cacheInfo.pInitialData = cacheData.data();
                 vulkan_pipeline_cache = device.logical().createPipelineCache(cacheInfo);
             } else {
-                VkPipelineCacheCreateInfo cacheInfo{};
-                cacheInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
-                vulkan_pipeline_cache = device.logical().createPipelineCache(cacheInfo);
+                vulkan_pipeline_cache = device.logical().createPipelineCache({});
             }
         } catch (const std::exception& e) {
             VkPipelineCacheCreateInfo cacheInfo{};
             cacheInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
-            vulkan_pipeline_cache = device.logical().createPipelineCache(cacheInfo);
+            vulkan_pipeline_cache = device.logical().createPipelineCache({});
         }
     }
 }
@@ -137,7 +135,8 @@ void PipelineCache::savePipelineCache() {
     std::vector<char> cacheData(dataSize);
     vulkan_pipeline_cache.Read(&dataSize, cacheData.data());
     XXH64_hash_t hash = XXH64(cacheData.data(), dataSize * sizeof(char), 0);
-    auto pipeline_cache_dir = common::FS::get_module_path(common::FS::ModuleType::Cache) /= PIPELINE_CACHE_PATH;
+    auto pipeline_cache_dir = common::FS::get_module_path(common::FS::ModuleType::Cache) /=
+        PIPELINE_CACHE_PATH;
     std::ofstream file(pipeline_cache_dir /= PIPELINE_CACHE_BIN_NAME, std::ios::binary);
     if (file.is_open()) {
         // 构造头部
@@ -247,16 +246,14 @@ auto PipelineCache::createGraphicsPipeline(const GraphicsPipelineCacheKey& key,
     SPDLOG_INFO("create pipeline 0x{:016x}", key.Hash());
     std::array<ShaderModule, 5> modules;
 
-    modules[0] = utils::buildShader(
-        device.getLogical(),
+    modules[0] = device.logical().createShaderModel(
         getShaderData(shader_infos.at(static_cast<u8>(ShaderType::Vertex))->unique_hash));
-    modules[4] = utils::buildShader(
-        device.getLogical(),
+    modules[4] = device.logical().createShaderModel(
         getShaderData(shader_infos.at(static_cast<u8>(ShaderType::Fragment))->unique_hash));
     std::array<const shader::Info*, 5> infos{};
-    shader::Info frag_info = shader::compile::getShaderInfo(
+    const shader::Info frag_info = shader::compile::getShaderInfo(
         getShaderData(shader_infos.at(static_cast<u8>(ShaderType::Fragment))->unique_hash));
-    shader::Info vertex_info = shader::compile::getShaderInfo(
+    const shader::Info vertex_info = shader::compile::getShaderInfo(
         getShaderData(shader_infos.at(static_cast<u8>(ShaderType::Vertex))->unique_hash));
 
     infos[0] = &vertex_info;
@@ -304,8 +301,7 @@ auto PipelineCache::CreateComputePipeline(const ComputePipelineCacheKey& key,
         return nullptr;
     }
     SPDLOG_INFO("ComputePipeline 0x{:016x}", hash);
-    ShaderModule spv_module = utils::buildShader(
-        device.getLogical(),
+    ShaderModule spv_module = device.logical().createShaderModel(
         getShaderData(shader_infos.at(static_cast<u8>(ShaderType::Compute))->unique_hash));
     if (device.hasDebuggingToolAttached()) {
         const auto name{fmt::format("Shader {:016x}", key.unique_hash)};

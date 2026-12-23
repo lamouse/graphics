@@ -36,8 +36,8 @@ ComputePipeline::ComputePipeline(const Device& device_, VulkanPipelineCache& pip
         descriptor_update_template =
             builder.CreateTemplate(*descriptor_set_layout, *pipeline_layout, false);
         descriptor_allocator = descriptor_pool.allocator(*descriptor_set_layout, info);
-        const vk::PipelineShaderStageRequiredSubgroupSizeCreateInfoEXT subgroup_size_ci{
-            GUEST_WARP_SIZE,
+        const vk::PipelineShaderStageRequiredSubgroupSizeCreateInfo subgroup_size_ci{
+            .requiredSubgroupSize = GUEST_WARP_SIZE
         };
         vk::PipelineCreateFlags flags{};
         if (device.IsKhrPipelineExecutablePropertiesEnabled()) {

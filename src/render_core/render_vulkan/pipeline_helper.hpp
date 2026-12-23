@@ -28,9 +28,12 @@ class DescriptorLayoutBuilder {
             const vk::DescriptorSetLayoutCreateFlags flags =
                 use_push_descriptor ? vk::DescriptorSetLayoutCreateFlagBits::ePushDescriptor
                                     : vk::DescriptorSetLayoutCreateFlagBits::eUpdateAfterBindPool;
-            return DescriptorSetLayout{device->getLogical().createDescriptorSetLayout(
-                                           vk::DescriptorSetLayoutCreateInfo{flags, bindings}),
-                                       device->getLogical()};
+            return DescriptorSetLayout{
+                device->getLogical().createDescriptorSetLayout(vk::DescriptorSetLayoutCreateInfo{
+                    .flags = flags,
+                    .bindingCount = static_cast<uint32_t>(std::size(bindings)),
+                    .pBindings = std::data(bindings)}),
+                device->getLogical()};
         }
 
         [[nodiscard]] auto CreateTemplate(vk::DescriptorSetLayout descriptor_set_layout,

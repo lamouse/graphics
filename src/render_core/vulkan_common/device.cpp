@@ -941,15 +941,18 @@ void Device::setupFamilies(vk::SurfaceKHR surface) {
 auto Device::getDeviceQueueCreateInfos() const -> std::vector<vk::DeviceQueueCreateInfo> {
     static constexpr float QUEUE_PRIORITY = 1.0f;
 
-    std::unordered_set<uint32_t> unique_queue_families{graphics_family_, present_family_,
+    const std::unordered_set unique_queue_families{graphics_family_, present_family_,
                                                        compute_family_};
     std::vector<vk::DeviceQueueCreateInfo> queue_cis;
     queue_cis.reserve(unique_queue_families.size());
 
     for (const uint32_t queue_family : unique_queue_families) {
-        ::vk::DeviceQueueCreateInfo queueCreateInfo(::vk::DeviceQueueCreateFlags(), queue_family, 1,
-                                                    &QUEUE_PRIORITY);
-        queue_cis.emplace_back(queueCreateInfo);
+        queue_cis.emplace_back(vk::DeviceQueueCreateInfo{
+            .flags = vk::DeviceQueueCreateFlags(),
+            .queueFamilyIndex = queue_family,
+            .queueCount = 1,
+            .pQueuePriorities = &QUEUE_PRIORITY,
+        });
     }
 
     return queue_cis;

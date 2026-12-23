@@ -70,8 +70,6 @@ add_library(${LIB_NAME} STATIC
         render_vulkan/vk_graphic.hpp
         render_vulkan/vk_imgui.cpp
         render_vulkan/vk_imgui.hpp
-        render_vulkan/vk_shader_util.cpp
-        render_vulkan/vk_shader_util.hpp
         render_vulkan/vk_state_tracker.cpp
         render_vulkan/vk_state_tracker.hpp
         render_vulkan/present/anti_alias_pass.h
@@ -120,7 +118,10 @@ add_library(${LIB_NAME} STATIC
         vulkan_common/vulkan_wrapper.hpp
 )
 
-target_compile_definitions(${LIB_NAME} PRIVATE VULKAN_HPP_DISPATCH_LOADER_DYNAMIC=1)
+target_compile_definitions(${LIB_NAME} PRIVATE
+                VULKAN_HPP_DISPATCH_LOADER_DYNAMIC=1
+                VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
+            )
 
 if(MSVC)
     target_compile_options(${LIB_NAME} PRIVATE

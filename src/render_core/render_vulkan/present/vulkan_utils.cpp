@@ -37,7 +37,11 @@ auto CreateWrappedPipelineImpl(const Device& device, vk::Format format, Pipeline
     constexpr auto multi_sampling_ci = vk::PipelineMultisampleStateCreateInfo();
 
     const vk::PipelineColorBlendStateCreateInfo color_blend_ci{
-        {}, VK_FALSE, vk::LogicOp::eCopy, blending, {0.0f, 0.0f, 0.0f, 0.0f},
+        .logicOpEnable = VK_FALSE,
+        .logicOp = vk::LogicOp::eCopy,
+        .attachmentCount = 1,
+        .pAttachments = &blending,
+        .blendConstants = std::array{0.0f, 0.0f, 0.0f, 0.0f},
     };
 
     constexpr std::array dynamic_states{vk::DynamicState::eViewport, vk::DynamicState::eScissor};
@@ -78,7 +82,7 @@ auto CreateWrappedDescriptorSetLayout(const Device& device,
     }
 
     return device.logical().createDescriptorSetLayout(
-        vk::DescriptorSetLayoutCreateInfo{{}, bindings});
+        vk::DescriptorSetLayoutCreateInfo().setBindings(bindings));
 }
 
 auto CreateWrappedRenderPass(const Device& device, vk::Format format,
@@ -207,47 +211,41 @@ auto CreateWrappedImage(MemoryAllocator& allocator, vk::Extent2D dimensions, vk:
 
 auto CreateWrappedImageView(const Device& device, Image& image, vk::Format format) -> ImageView {
     return device.logical().CreateImageView(vk::ImageViewCreateInfo{
-        {},
-        *image,
-        vk::ImageViewType::e2D,
-        format,
-        {},
-        vk::ImageSubresourceRange{vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1}});
+        .image = *image,
+        .viewType = vk::ImageViewType::e2D,
+        .format = format,
+        .subresourceRange = {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1},
+    });
 }
 
 auto CreateWrappedFramebuffer(const Device& device, RenderPass& render_pass, ImageView& dest_image,
                               vk::Extent2D extent) -> VulkanFramebuffer {
     return device.logical().createFramerBuffer(vk::FramebufferCreateInfo{
-
-        {},
-        *render_pass,
-        1,
-        dest_image.address(),
-        extent.width,
-        extent.height,
-        1,
+        .renderPass = *render_pass,
+        .attachmentCount = 1,
+        .pAttachments = dest_image.address(),
+        .width = extent.width,
+        .height = extent.height,
+        .layers = 1,
     });
 }
 
 auto CreateBilinearSampler(const Device& device) -> Sampler {
-    const VkSamplerCreateInfo ci{
-        .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
-        .pNext = nullptr,
-        .flags = 0,
-        .magFilter = VK_FILTER_LINEAR,
-        .minFilter = VK_FILTER_LINEAR,
-        .mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST,
-        .addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER,
-        .addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER,
-        .addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER,
+    const vk::SamplerCreateInfo ci{
+        .magFilter = vk::Filter::eLinear,
+        .minFilter = vk::Filter::eLinear,
+        .mipmapMode = vk::SamplerMipmapMode::eNearest,
+        .addressModeU = vk::SamplerAddressMode::eClampToBorder,
+        .addressModeV = vk::SamplerAddressMode::eClampToBorder,
+        .addressModeW = vk::SamplerAddressMode::eClampToBorder,
         .mipLodBias = 0.0f,
         .anisotropyEnable = VK_FALSE,
         .maxAnisotropy = 0.0f,
         .compareEnable = VK_FALSE,
-        .compareOp = VK_COMPARE_OP_NEVER,
+        .compareOp = vk::CompareOp::eNever,
         .minLod = 0.0f,
         .maxLod = 0.0f,
-        .borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_BLACK,
+        .borderColor = vk::BorderColor::eFloatOpaqueBlack,
         .unnormalizedCoordinates = VK_FALSE,
     };
 
@@ -266,16 +264,18 @@ auto CreateWrappedDescriptorPool(const Device& device, size_t max_descriptors, s
     }
 
     return device.logical().createDescriptorPool(vk::DescriptorPoolCreateInfo{
-        {}, static_cast<u32>(max_sets), pool_sizes
-
+        .maxSets = static_cast<uint32_t>(max_sets),
+        .poolSizeCount = static_cast<u32>(pool_sizes.size()),
+        .pPoolSizes = std::data(pool_sizes),
     });
 }
 
 auto CreateWrappedDescriptorSets(VulkanDescriptorPool& pool,
                                  std::span<vk::DescriptorSetLayout> layouts) -> DescriptorSets {
     return pool.Allocate(vk::DescriptorSetAllocateInfo{
-        *pool,
-        layouts,
+        .descriptorPool = *pool,
+        .descriptorSetCount = static_cast<u32>(layouts.size()),
+        .pSetLayouts = layouts.data(),
     });
 }
 
@@ -286,19 +286,23 @@ auto CreateWriteDescriptorSet(std::vector<vk::DescriptorImageInfo>& images, vk::
     auto& image_info = images.emplace_back(sampler, view, vk::ImageLayout::eGeneral);
 
     return vk::WriteDescriptorSet{
-        set,         binding, 0,       1, vk::DescriptorType::eCombinedImageSampler,
-        &image_info, nullptr, nullptr,
+        .dstSet = set,
+        .dstBinding = binding,
+        .descriptorCount = 1,
+        .descriptorType = vk::DescriptorType::eCombinedImageSampler,
+        .pImageInfo = &image_info,
     };
 }
 
 void ClearColorImage(vk::CommandBuffer& cmdbuf, vk::Image image) {
-    static constexpr std::array<vk::ImageSubresourceRange, 1> subresources{{{
-        vk::ImageAspectFlagBits::eColor,
-        0,
-        1,
-        0,
-        1,
-    }}};
+    static constexpr std::array<vk::ImageSubresourceRange, 1> subresources{
+        {vk::ImageSubresourceRange{
+            .aspectMask = vk::ImageAspectFlagBits::eColor,
+            .baseMipLevel = 0,
+            .levelCount = 1,
+            .baseArrayLayer = 0,
+            .layerCount = 1,
+        }}};
     TransitionImageLayout(cmdbuf, image, vk::ImageLayout::eGeneral, vk::ImageLayout::eUndefined);
     cmdbuf.clearColorImage(image, vk::ImageLayout::eGeneral, {}, subresources);
 }
@@ -309,21 +313,21 @@ void TransitionImageLayout(vk::CommandBuffer& cmdbuf, vk::Image image,
                                     vk::AccessFlagBits::eColorAttachmentWrite |
                                     vk::AccessFlagBits::eShaderRead};
     const vk::ImageMemoryBarrier barrier{
-
-        flags,
-        flags,
-        source_layout,
-        target_layout,
-        VK_QUEUE_FAMILY_IGNORED,
-        VK_QUEUE_FAMILY_IGNORED,
-        image,
-        vk::ImageSubresourceRange{
-            vk::ImageAspectFlagBits::eColor,
-            0,
-            1,
-            0,
-            1,
-        },
+        .srcAccessMask = flags,
+        .dstAccessMask = flags,
+        .oldLayout = source_layout,
+        .newLayout = target_layout,
+        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .image = image,
+        .subresourceRange =
+            vk::ImageSubresourceRange{
+                .aspectMask = vk::ImageAspectFlagBits::eColor,
+                .baseMipLevel = 0,
+                .levelCount = 1,
+                .baseArrayLayer = 0,
+                .layerCount = 1,
+            },
     };
     cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
                            vk::PipelineStageFlagBits::eAllCommands, {}, {}, {}, barrier);
@@ -332,14 +336,14 @@ void TransitionImageLayout(vk::CommandBuffer& cmdbuf, vk::Image image,
 void BeginRenderPass(vk::CommandBuffer& cmdbuf, vk::RenderPass render_pass,
                      vk::Framebuffer framebuffer, vk::Extent2D extent) {
     const vk::RenderPassBeginInfo render_pass_bi{
-        render_pass,
-        framebuffer,
-        {
-            {},
-            extent,
-        },
-        0,
-        nullptr,
+        .renderPass = render_pass,
+        .framebuffer = framebuffer,
+        .renderArea =
+            vk::Rect2D{
+                .offset = {},
+                .extent = extent,
+            },
+        .clearValueCount = 0,
     };
     cmdbuf.beginRenderPass(render_pass_bi, vk::SubpassContents::eInline);
 
@@ -379,24 +383,21 @@ void BeginDynamicRendering(vk::CommandBuffer& cmdbuf, vk::ImageView image_view,
 }
 
 auto CreateNearestNeighborSampler(const Device& device) -> Sampler {
-    const VkSamplerCreateInfo ci_nn{
-        .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
-        .pNext = nullptr,
-        .flags = 0,
-        .magFilter = VK_FILTER_NEAREST,
-        .minFilter = VK_FILTER_NEAREST,
-        .mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST,
-        .addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER,
-        .addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER,
-        .addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER,
+    constexpr vk::SamplerCreateInfo ci_nn{
+        .magFilter = vk::Filter::eNearest,
+        .minFilter = vk::Filter::eNearest,
+        .mipmapMode = vk::SamplerMipmapMode::eNearest,
+        .addressModeU = vk::SamplerAddressMode::eClampToBorder,
+        .addressModeV = vk::SamplerAddressMode::eClampToBorder,
+        .addressModeW = vk::SamplerAddressMode::eClampToBorder,
         .mipLodBias = 0.0f,
         .anisotropyEnable = VK_FALSE,
         .maxAnisotropy = 0.0f,
         .compareEnable = VK_FALSE,
-        .compareOp = VK_COMPARE_OP_NEVER,
+        .compareOp = vk::CompareOp::eNever,
         .minLod = 0.0f,
         .maxLod = 0.0f,
-        .borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_BLACK,
+        .borderColor = vk::BorderColor::eFloatOpaqueBlack,
         .unnormalizedCoordinates = VK_FALSE,
     };
 
@@ -419,56 +420,57 @@ auto CreateWrappedBuffer(MemoryAllocator& allocator, vk::DeviceSize size, Memory
 }
 
 void DownloadColorImage(vk::CommandBuffer& cmdbuf, vk::Image image, vk::Buffer buffer,
-                        vk::Extent3D extent) {
+                        const vk::Extent3D& extent) {
     const vk::ImageMemoryBarrier read_barrier{
-        vk::AccessFlagBits::eMemoryWrite,
-        vk::AccessFlagBits::eTransferRead,
-        vk::ImageLayout::eGeneral,
-        vk::ImageLayout::eTransferSrcOptimal,
-        VK_QUEUE_FAMILY_IGNORED,
-        VK_QUEUE_FAMILY_IGNORED,
-        image,
-        vk::ImageSubresourceRange{
-            vk::ImageAspectFlagBits::eColor,
-            0,
-            VK_REMAINING_MIP_LEVELS,
-            0,
-            VK_REMAINING_ARRAY_LAYERS,
-        },
+        .srcAccessMask = vk::AccessFlagBits::eMemoryWrite,
+        .dstAccessMask = vk::AccessFlagBits::eTransferRead,
+        .oldLayout = vk::ImageLayout::eGeneral,
+        .newLayout = vk::ImageLayout::eTransferSrcOptimal,
+        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .image = image,
+        .subresourceRange =
+            vk::ImageSubresourceRange{
+                .aspectMask = vk::ImageAspectFlagBits::eColor,
+                .baseMipLevel = 0,
+                .levelCount = VK_REMAINING_ARRAY_LAYERS,
+                .baseArrayLayer = 0,
+                .layerCount = VK_REMAINING_MIP_LEVELS,
+            },
     };
     const vk::ImageMemoryBarrier image_write_barrier{
-        {},
-        vk::AccessFlagBits::eMemoryWrite,
-        vk::ImageLayout::eTransferSrcOptimal,
-        vk::ImageLayout::eGeneral,
-        VK_QUEUE_FAMILY_IGNORED,
-        VK_QUEUE_FAMILY_IGNORED,
-        image,
-        vk::ImageSubresourceRange{
-            vk::ImageAspectFlagBits::eColor,
-            0,
-            VK_REMAINING_MIP_LEVELS,
-            0,
-            VK_REMAINING_ARRAY_LAYERS,
-        },
+        .dstAccessMask = vk::AccessFlagBits::eMemoryWrite,
+        .oldLayout = vk::ImageLayout::eTransferSrcOptimal,
+        .newLayout = vk::ImageLayout::eGeneral,
+        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .image = image,
+        .subresourceRange =
+            vk::ImageSubresourceRange{
+                .aspectMask = vk::ImageAspectFlagBits::eColor,
+                .baseMipLevel = 0,
+                .levelCount = VK_REMAINING_ARRAY_LAYERS,
+                .baseArrayLayer = 0,
+                .layerCount = VK_REMAINING_MIP_LEVELS,
+            },
     };
 #undef MemoryBarrier
-    static constexpr vk::MemoryBarrier memory_write_barrier{
-        vk::AccessFlagBits::eMemoryWrite,
-        vk::AccessFlagBits::eMemoryRead | vk::AccessFlagBits::eMemoryWrite,
+    constexpr vk::MemoryBarrier memory_write_barrier{
+        .srcAccessMask = vk::AccessFlagBits::eMemoryWrite,
+        .dstAccessMask = vk::AccessFlagBits::eMemoryRead | vk::AccessFlagBits::eMemoryWrite,
     };
     const vk::BufferImageCopy copy{
-        0,
-        0,
-        0,
-        vk::ImageSubresourceLayers{
-            vk::ImageAspectFlagBits::eColor,
-            0,
-            0,
-            1,
+        .bufferOffset = 0,
+        .bufferRowLength = 0,
+        .bufferImageHeight = 0,
+        .imageSubresource = vk::ImageSubresourceLayers{
+            .aspectMask = vk::ImageAspectFlagBits::eColor,
+            .mipLevel = 0,
+            .baseArrayLayer = 0,
+            .layerCount = 1,
         },
-        {0, 0, 0},
-        extent,
+        .imageOffset = vk::Offset3D{},
+        .imageExtent = extent,
     };
     cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
                            vk::PipelineStageFlagBits::eTransfer, {}, {}, {}, read_barrier);

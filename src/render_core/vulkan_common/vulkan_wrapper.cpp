@@ -137,21 +137,22 @@ void Buffer::Release() const noexcept {
     }
 }
 
-auto Instance::Create(u32 version, std::span<const char*> layers, std::span<const char*> extensions)
-    -> Instance {
+auto Instance::Create(const vk::ApplicationInfo& appInfo, std::span<const char*> layers,
+                      std::span<const char*> extensions) -> Instance {
 #ifdef __APPLE__
     constexpr vk::InstanceCreateFlags ci_flags{
         vk::InstanceCreateFlagBits::eEnumeratePortabilityKHR};
 #else
     constexpr vk::InstanceCreateFlags ci_flags{};
 #endif
-    const vk::ApplicationInfo application_info{
 
-        "graphics engine",        VK_MAKE_VERSION(0, 1, 0), "graphics engine",
-        VK_MAKE_VERSION(0, 1, 0), VK_API_VERSION_1_3,
-    };
-    vk::InstanceCreateInfo ci{ci_flags, &application_info, layers, extensions};
-    vk::Instance instance = ::vk::createInstance(ci);
+    const vk::InstanceCreateInfo instance_ci = vk::InstanceCreateInfo()
+                                                   .setFlags(ci_flags)
+                                                   .setPApplicationInfo(&appInfo)
+                                                   .setPEnabledLayerNames(layers)
+                                                   .setPEnabledExtensionNames(extensions);
+
+    const auto instance = ::vk::createInstance(instance_ci);
     VULKAN_HPP_DEFAULT_DISPATCHER.init(instance);
     return Instance(instance, wrapper::NoOwner{});
 }
@@ -202,7 +203,10 @@ void VulkanDescriptorPool::SetObjectNameEXT(const char* name) const {
 
 auto VulkanCommandPool::Allocate(std::size_t num_buffers, vk::CommandBufferLevel level) const
     -> CommandBuffers {
-    const vk::CommandBufferAllocateInfo ai{handle, level, static_cast<u32>(num_buffers)};
+    const vk::CommandBufferAllocateInfo ai{
+        .commandPool = handle,
+        .level = level,
+        .commandBufferCount = static_cast<uint32_t>(num_buffers)};
 
     std::vector<vk::CommandBuffer> command_buffers(num_buffers);
     switch (const vk::Result result = owner.allocateCommandBuffers(&ai, command_buffers.data())) {
@@ -292,25 +296,30 @@ auto LogicDevice::createDescriptorSetLayout(const vk::DescriptorSetLayoutCreateI
 }
 
 auto LogicDevice::createShaderModel(const vk::ShaderModuleCreateInfo& ci) const -> ShaderModule {
-    auto shader = handle.createShaderModule(ci);
-    return ShaderModule(shader, handle);
+    return ShaderModule(handle.createShaderModule(ci), handle);
+}
+
+auto LogicDevice::createShaderModel(std::span<const uint32_t> code) const -> ShaderModule {
+    return createShaderModel(vk::ShaderModuleCreateInfo{.codeSize = code.size_bytes(), .pCode = code.data()});
+}
+
+auto LogicDevice::createShaderModel(std::span<uint32_t> code) const -> ShaderModule {
+    return createShaderModel(vk::ShaderModuleCreateInfo{.codeSize = code.size_bytes(), .pCode = code.data()});
 }
 
 auto LogicDevice::createDescriptorUpdateTemplate(
     const vk::DescriptorUpdateTemplateCreateInfo& ci) const -> DescriptorUpdateTemplate {
-    auto template_ = handle.createDescriptorUpdateTemplate(ci);
-    return DescriptorUpdateTemplate{template_, handle};
+    return DescriptorUpdateTemplate{handle.createDescriptorUpdateTemplate(ci), handle};
 }
 
 auto LogicDevice::createDescriptorPool(const vk::DescriptorPoolCreateInfo& ci) const
     -> VulkanDescriptorPool {
-    auto pool = handle.createDescriptorPool(ci);
-    return VulkanDescriptorPool{pool, handle};
+    return VulkanDescriptorPool{handle.createDescriptorPool(ci), handle};
 }
 
-auto LogicDevice::tryAllocateMemory(const VkMemoryAllocateInfo& ai) const noexcept -> DeviceMemory {
-    VkDeviceMemory memory = handle.allocateMemory(ai);
-    return DeviceMemory(memory, handle);
+auto LogicDevice::tryAllocateMemory(const vk::MemoryAllocateInfo& ai) const noexcept
+    -> DeviceMemory {
+    return DeviceMemory(handle.allocateMemory(ai), handle);
 }
 
 [[nodiscard]] auto LogicDevice::createCommandPool(const vk::CommandPoolCreateInfo& ci) const
@@ -319,13 +328,11 @@ auto LogicDevice::tryAllocateMemory(const VkMemoryAllocateInfo& ai) const noexce
 }
 [[nodiscard]] auto LogicDevice::createRenderPass(const vk::RenderPassCreateInfo& ci) const
     -> RenderPass {
-    auto render_pass = handle.createRenderPass(ci);
-    return RenderPass{render_pass, handle};
+    return RenderPass{handle.createRenderPass(ci), handle};
 }
 
 auto LogicDevice::CreateBufferView(const vk::BufferViewCreateInfo& ci) const -> VulkanBufferView {
-    vk::BufferView object = handle.createBufferView(ci);
-    return VulkanBufferView(object, handle);
+    return VulkanBufferView(handle.createBufferView(ci), handle);
 }
 
 auto LogicDevice::CreateImageView(const vk::ImageViewCreateInfo& ci) const -> ImageView {

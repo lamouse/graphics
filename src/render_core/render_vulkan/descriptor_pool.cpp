@@ -53,9 +53,12 @@ static void allocatePool(const Device& device, DescriptorBank& bank) {
     add(vk::DescriptorType::eStorageTexelBuffer, info.image_buffers_);
     add(vk::DescriptorType::eCombinedImageSampler, info.textures_);
     add(vk::DescriptorType::eStorageImage, info.images_);
-    vk::DescriptorPoolCreateInfo ci{vk::DescriptorPoolCreateFlagBits::eUpdateAfterBind,
-                                    sets_per_pool, static_cast<uint32_t>(pool_cursor),
-                                    std::data(pool_sizes)};
+    const vk::DescriptorPoolCreateInfo ci{
+        .flags = vk::DescriptorPoolCreateFlagBits::eUpdateAfterBind,
+        .maxSets = sets_per_pool,
+        .poolSizeCount = static_cast<uint32_t>(pool_sizes.size()),
+        .pPoolSizes =  std::data(pool_sizes)
+    };
     bank.pools.push_back(device.logical().createDescriptorPool(ci));
 }
 

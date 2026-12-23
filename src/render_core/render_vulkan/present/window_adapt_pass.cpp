@@ -1,7 +1,6 @@
 #include "window_adapt_pass.hpp"
 #include "present_push_constants.h"
 #include "render_core/host_shaders/vulkan_present_vert_spv.h"
-#include "render_vulkan/vk_shader_util.hpp"
 #include "render_vulkan/present_manager.hpp"
 #include "vulkan_utils.hpp"
 #include "layer.hpp"
@@ -26,8 +25,7 @@ auto WindowAdaptPass::getDescriptorSetLayout() -> vk::DescriptorSetLayout {
 }
 
 void WindowAdaptPass::CreateVertexShader() {
-    vertex_shader =
-        ::render::vulkan::utils::buildShader(device.getLogical(), VULKAN_PRESENT_VERT_SPV);
+    vertex_shader = device.logical().createShaderModel(VULKAN_PRESENT_VERT_SPV);
 }
 
 void WindowAdaptPass::CreateDescriptorSetLayout() {
@@ -36,15 +34,19 @@ void WindowAdaptPass::CreateDescriptorSetLayout() {
 }
 
 void WindowAdaptPass::CreatePipelineLayout() {
-    std::array ranges{vk::PushConstantRange{
+    constexpr std::array ranges{vk::PushConstantRange{
         vk::ShaderStageFlagBits::eVertex,
         0,
         sizeof(PresentPushConstants),
     }};
 
-    std::array layouts{*descriptor_set_layout};
-    pipeline_layout =
-        device.logical().createPipelineLayout(vk::PipelineLayoutCreateInfo{{}, layouts, ranges});
+    const std::array layouts{*descriptor_set_layout};
+    pipeline_layout = device.logical().createPipelineLayout(vk::PipelineLayoutCreateInfo{
+        .setLayoutCount = std::size(layouts),
+        .pSetLayouts = layouts.data(),
+        .pushConstantRangeCount = std::size(ranges),
+        .pPushConstantRanges = std::data(ranges),
+    });
 }
 
 void WindowAdaptPass::CreatePipelines(vk::Format format) {

@@ -121,8 +121,8 @@ void Swapchain::create(vk::SurfaceKHR surface, uint32_t width, uint32_t height) 
 }
 
 auto Swapchain::acquireNextImage() -> bool {
-    const auto result = device_.getLogical().acquireNextImageKHR(*swapchain_, std::numeric_limits<uint64_t>::max(),
-        *present_semaphores_[frame_index_]);
+    const auto result = device_.getLogical().acquireNextImageKHR(
+        *swapchain_, std::numeric_limits<uint64_t>::max(), *present_semaphores_[frame_index_]);
     switch (result.result) {
         case vk::Result::eSuccess:
             image_index_ = result.value;
@@ -136,7 +136,7 @@ auto Swapchain::acquireNextImage() -> bool {
         case vk::Result::eErrorSurfaceLostKHR:
             utils::check(result.result);
             break;
-    default:
+        default:
             SPDLOG_ERROR("vkAcquireNextImageKHR returned {}",
                          common::enum_to_string(result.result));
             break;
@@ -190,7 +190,8 @@ void Swapchain::createSwapchain(const vk::SurfaceCapabilitiesKHR& capabilities) 
     }
     static constexpr std::array view_formats{::vk::Format::eB8G8R8A8Unorm,
                                              ::vk::Format::eB8G8R8A8Srgb};
-    vk::ImageFormatListCreateInfo format_list{view_formats};
+    vk::ImageFormatListCreateInfo format_list{.viewFormatCount = std::size(view_formats),
+                                              .pViewFormats = std::data(view_formats)};
     if (device_.isKhrSwapchainMutableFormatEnabled()) {
         format_list.pNext = std::exchange(createInfo.pNext, &format_list);
         createInfo.flags |= vk::SwapchainCreateFlagBitsKHR::eMutableFormat;
