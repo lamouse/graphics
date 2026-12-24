@@ -70,7 +70,8 @@ if(TRACY_ENABLE)
     if(TRACY_ON_DEMAND)
         target_compile_definitions(${LIB_COMMON_NAME} INTERFACE -DTRACY_ON_DEMAND)
     endif()
-
+else()
+    message(STATUS "Tracy support is disabled")
 endif()
 target_link_libraries(${LIB_COMMON_NAME} INTERFACE TracyClient)
 
