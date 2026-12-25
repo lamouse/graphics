@@ -1,19 +1,24 @@
 #pragma once
-#include <vulkan/vulkan.hpp>
+#define VK_NO_PROTOTYPES
 #ifdef _WIN32
 #define VK_USE_PLATFORM_WIN32_KHR
-#include <windows.h>
-#include <vulkan/vulkan_win32.h>
 #elif defined(__APPLE__)
-#include <MoltenVK/mvk_vulkan.h>
-#include <vulkan/vulkan_metal.h>
 #define VK_USE_PLATFORM_METAL_EXT
 #elif defined(__ANDROID__)
 #define VK_USE_PLATFORM_ANDROID_KHR
+#elif defined(__HAIKU__)
+#define VK_USE_PLATFORM_XCB_KHR
 #else
 #define VK_USE_PLATFORM_XLIB_KHR
-#include <X11/Xlib.h>
-#include <vulkan/vulkan_xlib.h>
 #define VK_USE_PLATFORM_WAYLAND_KHR
-#include <vulkan/vulkan_wayland.h>
 #endif
+
+#include <vulkan/vulkan.hpp>
+
+// Sanitize macros
+#undef CreateEvent
+#undef CreateSemaphore
+#undef Always
+#undef False
+#undef None
+#undef True

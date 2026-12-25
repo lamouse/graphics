@@ -1,7 +1,6 @@
 #include "vk_instance.hpp"
 #include <spdlog/spdlog.h>
 #include <vector>
-#include "vulkan_common.hpp"
 namespace render::vulkan {
 namespace instance {
 namespace {
@@ -61,26 +60,26 @@ void removeUnavailableLayers(std::vector<const char*>& layers) {
             break;
 #ifdef _WIN32
         case core::frontend::WindowSystemType::Windows:
-            extensions.push_back(VK_KHR_WIN32_SURFACE_EXTENSION_NAME);
+            extensions.push_back(vk::KHRWin32SurfaceExtensionName);
             break;
 #elif defined(__APPLE__)
         case Core::Frontend::WindowSystemType::Cocoa:
-            extensions.push_back(VK_EXT_METAL_SURFACE_EXTENSION_NAME);
+            extensions.push_back(vk::EXTMetalSurfaceExtensionName);
             break;
 #else
         case core::frontend::WindowSystemType::X11:
-            extensions.push_back(VK_KHR_XLIB_SURFACE_EXTENSION_NAME);
+            extensions.push_back(vk::KHRXlibSurfaceExtensionName);
             break;
         case core::frontend::WindowSystemType::Wayland:
-            extensions.push_back(VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME);
+            extensions.push_back(vk::KHRWaylandSurfaceExtensionName);
             break;
 #endif
         default:
-            SPDLOG_ERROR("{} Presentation not supported on this platform", LOG_TAG);
+            SPDLOG_ERROR("{} Presentation not supported on this platform", LOG_TAG);    
             break;
     }
     if (wst != core::frontend::WindowSystemType::Headless) {
-        extensions.push_back(VK_KHR_SURFACE_EXTENSION_NAME);
+        extensions.push_back(vk::KHRSurfaceExtensionName);
     }
 #ifdef __APPLE__
     if (checkExtensionsSupported(
@@ -92,8 +91,8 @@ void removeUnavailableLayers(std::vector<const char*>& layers) {
 
 #endif
     if (enable_validation &&
-        checkExtensionsSupported(std::array{VK_EXT_DEBUG_UTILS_EXTENSION_NAME})) {
-        extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+        checkExtensionsSupported(std::array{vk::EXTDebugUtilsExtensionName})) {
+        extensions.push_back(vk::EXTDebugUtilsExtensionName);
     }
 
     return extensions;

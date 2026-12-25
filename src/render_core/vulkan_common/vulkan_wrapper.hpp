@@ -1,13 +1,10 @@
 #pragma once
-#include <vulkan/vulkan.hpp>
+#include "render_core/vulkan_common/vulkan_common.hpp"
 #include <vector>
 #include <type_traits>
 #include "common/common_types.hpp"
 #include <span>
 #include <utility>
-#if defined(_WIN32)
-#include <windows.h>
-#endif
 #ifdef _MSC_VER
 #pragma warning(disable : 26812)  // Disable prefer enum class over enum
 #endif
