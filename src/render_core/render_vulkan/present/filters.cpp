@@ -4,7 +4,6 @@
 #include "render_core/host_shaders/present_bicubic_frag_spv.h"
 #include "render_core/host_shaders/present_gaussian_frag_spv.h"
 #include "render_core/host_shaders/vulkan_present_frag_spv.h"
-#include "render_core/host_shaders/vulkan_present_scaleforce_fp16_frag_spv.h"
 #include "render_core/host_shaders/vulkan_present_scaleforce_fp32_frag_spv.h"
 #include "vulkan_common/device.hpp"
 #include "vulkan_utils.hpp"

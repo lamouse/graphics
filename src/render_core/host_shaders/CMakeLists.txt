@@ -14,7 +14,6 @@ set(GLSL_INCLUDES
 set(SHADER_FILES
     vulkan_present.frag
     vulkan_present.vert
-    vulkan_present_scaleforce_fp16.frag
     vulkan_present_scaleforce_fp32.frag
     vulkan_compute.comp
     vulkan_turbo_mode.comp
