@@ -19,7 +19,6 @@ struct FormatInfo {
 enum class FormatType { Linear, Optimal, Buffer };
 
 /// Subgroup size of the guest emulated hardware (Nvidia has 32 threads per subgroup).
-const uint32_t GUEST_WARP_SIZE = 32;
 class Device {
     public:
         explicit Device(vk::Instance instance, vk::PhysicalDevice physical, vk::SurfaceKHR surface);
@@ -52,22 +51,9 @@ class Device {
         [[nodiscard]] auto isKhrSwapchainMutableFormatEnabled() const -> bool {
             return extensions_.swapchain_mutable_format;
         }
-        /// Returns true if the device supports VK_EXT_sampler_filter_minmax.
-        [[nodiscard]] auto isExtSamplerFilterMinmaxSupported() const -> bool {
-            return extensions_.sampler_filter_minmax;
-        }
-
-        /// Returns true if the device supports VK_EXT_subgroup_size_control.
-        [[nodiscard]] auto IsExtSubgroupSizeControlSupported() const -> bool {
-            return extensions_.subgroup_size_control;
-        }
 
         [[nodiscard]] auto mustEmulateScaledFormats() const -> bool {
             return misc_features_.must_emulate_scaled_formats;
-        }
-
-        [[nodiscard]] auto mustEmulateBGR565() const -> bool {
-            return misc_features_.must_emulate_bgr565;
         }
         [[nodiscard]] auto hasNullDescriptor() const -> bool {
             return features_.robustness2.nullDescriptor;
@@ -76,8 +62,6 @@ class Device {
         [[nodiscard]] auto getMaxAnisotropy() const -> float {
             return properties_.properties_.limits.maxSamplerAnisotropy;
         }
-
-        [[nodiscard]] auto cantBlitMSAA() const -> bool { return misc_features_.cant_blit_msaa; }
 
         /// Returns true if the device supports VK_KHR_push_descriptor.
         [[nodiscard]] auto isKhrPushDescriptorSupported() const -> bool {
@@ -102,25 +86,8 @@ class Device {
         auto GetMaxVertexInputAttributes() const -> u32 {
             return properties_.properties_.limits.maxVertexInputAttributes;
         }
-        /// Returns true if the device supports VK_EXT_transform_feedback.
-        [[nodiscard]] auto isExtTransformFeedbackSupported() const -> bool {
-            return extensions_.transform_feedback;
-        }
-        /// Returns true if the device supports VK_EXT_subgroup_size_control.
-        [[nodiscard]] auto isExtSubgroupSizeControlSupported() const -> bool {
-            return extensions_.subgroup_size_control;
-        }  /// Returns true if the device supports binding multisample images as storage images.
         [[nodiscard]] auto isStorageImageMultisampleSupported() const -> bool {
             return features_.features.shaderStorageImageMultisample;
-        }
-        /// Returns true if the device supports VK_KHR_image_format_list.
-        [[nodiscard]] auto isKhrImageFormatListSupported() const -> bool {
-            return extensions_.image_format_list || instance_version_ >= VK_API_VERSION_1_2;
-        }
-
-        /// Returns true if VK_KHR_shader_float_controls is enabled.
-        [[nodiscard]] auto IsKhrShaderFloatControlsSupported() const -> bool {
-            return extensions_.shader_float_controls;
         }
 
         /// Returns true if ASTC is natively supported.
@@ -141,11 +108,6 @@ class Device {
         /// Returns true when blitting from and to D32S8 images is supported.
         [[nodiscard]] auto isBlitDepth32Stencil8Supported() const -> bool {
             return misc_features_.is_blit_depth32_stencil8_supported;
-        }
-
-        /// Returns true if the device supports VK_EXT_custom_border_color.
-        [[nodiscard]] auto isExtCustomBorderColorSupported() const -> bool {
-            return extensions_.custom_border_color;
         }
 
         /// Returns true if parallel shader compiling has issues with the current driver.
@@ -173,44 +135,14 @@ class Device {
             return extensions_.conservative_rasterization;
         }
 
-        /// Returns true if the device supports VK_EXT_provoking_vertex.
-        [[nodiscard]] auto IsExtProvokingVertexSupported() const -> bool {
-            return extensions_.provoking_vertex;
-        }
         // Returns true if depth bounds is supported.
         [[nodiscard]] auto IsDepthBoundsSupported() const -> bool {
             return features_.features.depthBounds;
         }
 
-        /// Returns the minimum supported version of SPIR-V.
-        [[nodiscard]] auto SupportedSpirvVersion() const -> u32 {
-            if (instance_version_ >= VK_API_VERSION_1_3) {
-                return 0x00010600U;
-            }
-            if (extensions_.spirv_1_4) {
-                return 0x00010400U;
-            }
-            return 0x00010300U;
-        }
-
-        /// Returns true if descriptor aliasing is natively supported.
-        [[nodiscard]] auto IsDescriptorAliasingSupported() const -> bool {
-            return getDriverID() != vk::DriverId::eQualcommProprietary;
-        }
-
         /// Returns true if the device supports float64 natively.
         [[nodiscard]] auto IsFloat64Supported() const -> bool {
             return features_.features.shaderFloat64;
-        }
-
-        /// Returns true if the device supports float16 natively.
-        [[nodiscard]] auto IsFloat16Supported() const -> bool {
-            return features_.shader_float16_int8.shaderFloat16;
-        }
-
-        /// Returns true if the device supports int8 natively.
-        [[nodiscard]] auto IsInt8Supported() const -> bool {
-            return features_.shader_float16_int8.shaderInt8;
         }
 
         /// Returns true if shader int64 is supported.
@@ -235,9 +167,6 @@ class Device {
 
         [[nodiscard]] auto getDeviceMemoryUsage() const -> u64;
         [[nodiscard]] auto getDriverName() const -> std::string;
-        [[nodiscard]] auto canReportMemoryUsage() const -> bool {
-            return extensions_.memory_budget;
-        }
 
         /// Checks if we are running MolvenVK.
         [[nodiscard]] auto isMoltenVK() const noexcept -> bool {
@@ -247,27 +176,12 @@ class Device {
         [[nodiscard]] auto GetUniformBufferAlignment() const -> VkDeviceSize {
             return properties_.properties_.limits.minUniformBufferOffsetAlignment;
         }
-        /// Reports a device loss.
-        void reportLoss() const;
-        /// Returns true if the device supports VK_EXT_shader_stencil_export.
-        [[nodiscard]] auto isExtShaderStencilExportSupported() const -> bool {
-            return extensions_.shader_stencil_export;
-        }
 
         /// Returns true when the device does not properly support cube compatibility.
         [[nodiscard]] auto hasBrokenCubeImageCompatibility() const -> bool {
             return misc_features_.has_broken_cube_compatibility;
         }
-        /// Returns float control properties of the device.
-        [[nodiscard]] auto FloatControlProperties() const
-            -> const VkPhysicalDeviceFloatControlsPropertiesKHR& {
-            return properties_.float_controls_;
-        }
 
-        /// Returns true if the device supports VK_KHR_workgroup_memory_explicit_layout.
-        [[nodiscard]] auto IsKhrWorkgroupMemoryExplicitLayoutSupported() const -> bool {
-            return extensions_.workgroup_memory_explicit_layout;
-        }
         /// Returns true if the device supports the provided subgroup feature.
         [[nodiscard]] auto IsSubgroupFeatureSupported(vk::SubgroupFeatureFlags feature) const
             -> bool {
@@ -275,34 +189,10 @@ class Device {
                    vk::SubgroupFeatureFlags{};
         }
 
-        /// Returns true if the device supports VK_EXT_shader_viewport_index_layer.
-        [[nodiscard]] auto IsExtShaderViewportIndexLayerSupported() const -> bool {
-            return extensions_.shader_viewport_index_layer;
-        }
         /// Returns true if formatless image load is supported.
         [[nodiscard]] auto IsFormatlessImageLoadSupported() const -> bool {
             return features_.features.shaderStorageImageReadWithoutFormat;
         }
-
-        /// Returns true if the device supports VK_EXT_shader_demote_to_helper_invocation
-        [[nodiscard]] auto IsExtShaderDemoteToHelperInvocationSupported() const -> bool {
-            return extensions_.shader_demote_to_helper_invocation;
-        }
-
-        /// Returns true if the device supports VK_KHR_shader_atomic_int64.
-        [[nodiscard]] auto IsExtShaderAtomicInt64Supported() const -> bool {
-            return extensions_.shader_atomic_int64;
-        }
-
-        /// Returns true if the device supports VK_EXT_depth_clip_control.
-        [[nodiscard]] auto IsExtDepthClipControlSupported() const -> bool {
-            return extensions_.depth_clip_control;
-        }
-        /// Returns true if the device supports VK_EXT_transform_feedback properly.
-        [[nodiscard]] auto AreTransformFeedbackGeometryStreamsSupported() const -> bool {
-            return features_.transform_feedback.geometryStreams;
-        }
-
         /// Returns true if the device warp size can potentially be bigger than guest's warp size.
         [[nodiscard]] auto IsWarpSizePotentiallyBiggerThanGuest() const -> bool {
             return misc_features_.is_warp_potentially_bigger;
@@ -313,25 +203,13 @@ class Device {
             return properties_.properties_.limits.minStorageBufferOffsetAlignment;
         }
 
-        /// Returns true if VK_KHR_pipeline_executable_properties is enabled.
-        [[nodiscard]] auto IsKhrPipelineExecutablePropertiesEnabled() const -> bool {
-            return extensions_.pipeline_executable_properties;
-        }
 
-        /// Returns true if the device supports VK_EXT_index_type_uint8.
-        [[nodiscard]] auto IsExtIndexTypeUint8Supported() const -> bool {
-            return extensions_.index_type_uint8;
-        }
         /// Returns true if the device supports VK_EXT_extended_dynamic_state.
         [[nodiscard]] auto IsExtExtendedDynamicStateSupported() const -> bool {
             return extensions_.extended_dynamic_state;
         }
         [[nodiscard]] auto GetMaxUserClipDistances() const -> u32 {
             return properties_.properties_.limits.maxClipDistances;
-        }
-        /// Returns true if the device supports VK_EXT_transform_feedback.
-        [[nodiscard]] auto IsExtTransformFeedbackSupported() const -> bool {
-            return extensions_.transform_feedback;
         }
         /// Returns true if the device supports VK_EXT_extended_dynamic_state2.
         [[nodiscard]] auto IsExtExtendedDynamicState2Supported() const -> bool {
@@ -364,11 +242,6 @@ class Device {
         [[nodiscard]] auto IsExtVertexInputDynamicStateSupported() const -> bool {
             return extensions_.vertex_input_dynamic_state;
         }
-
-        [[nodiscard]] auto IsExtConditionalRendering() const -> bool {
-            return extensions_.conditional_rendering;
-        }
-
         [[nodiscard]] auto getMaxVertexInputBindings() const -> u32 {
             return properties_.properties_.limits.maxVertexInputBindings;
         }
@@ -401,11 +274,6 @@ class Device {
             return features_.robustness2.nullDescriptor;
         }
 
-        /// Returns true if the device supports float16 natively.
-        [[nodiscard]] auto isFloat16Supported() const -> bool {
-            return features_.shader_float16_int8.shaderFloat16;
-        }
-
     private:
         vk::Instance instance_;
         vk::PhysicalDevice physical_;
@@ -426,10 +294,7 @@ class Device {
         struct Properties {
                 vk::PhysicalDeviceDriverProperties driver_;
                 vk::PhysicalDeviceSubgroupProperties subgroup_properties_;
-                vk::PhysicalDeviceFloatControlsProperties float_controls_;
                 vk::PhysicalDevicePushDescriptorPropertiesKHR push_descriptor_;
-                vk::PhysicalDeviceSubgroupSizeControlProperties subgroup_size_control_;
-                vk::PhysicalDeviceTransformFeedbackPropertiesEXT transform_feedback_;
 
                 vk::PhysicalDeviceProperties properties_;
         };
@@ -461,7 +326,6 @@ class Device {
 #define EXTENSION(prefix, macro_name, var_name) bool var_name{};
 #define FEATURE(prefix, struct_name, macro_name, var_name) bool var_name{};
 
-                FOR_EACH_VK_FEATURE_1_1(FEATURE);
                 FOR_EACH_VK_FEATURE_1_2(FEATURE);
                 FOR_EACH_VK_FEATURE_1_3(FEATURE);
                 FOR_EACH_VK_FEATURE_EXT(FEATURE);
@@ -477,7 +341,6 @@ class Device {
 #define FEATURE_EXT(prefix, struct_name, macro_name, var_name) \
     vk::PhysicalDevice##struct_name##Features##prefix var_name;
 
-                FOR_EACH_VK_FEATURE_1_1(FEATURE_CORE);
                 FOR_EACH_VK_FEATURE_1_2(FEATURE_CORE);
                 FOR_EACH_VK_FEATURE_1_3(FEATURE_CORE);
                 FOR_EACH_VK_FEATURE_EXT(FEATURE_EXT);

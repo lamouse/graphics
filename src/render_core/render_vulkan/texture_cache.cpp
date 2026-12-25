@@ -29,19 +29,6 @@ constexpr auto ConvertBorderColor(const std::array<float, 4>& color) -> vk::Bord
     return vk::BorderColor::eFloatTransparentBlack;
 }
 
-auto samplerReduction(SamplerReduction reduction) -> vk::SamplerReductionMode {
-    switch (reduction) {
-        case SamplerReduction::WeightedAverage:
-            return vk::SamplerReductionMode::eWeightedAverage;
-        case SamplerReduction::Min:
-            return vk::SamplerReductionMode::eMin;
-        case SamplerReduction::Max:
-            return vk::SamplerReductionMode::eMax;
-    }
-    SPDLOG_ERROR("Invalid sampler mode={}", static_cast<int>(reduction));
-    return vk::SamplerReductionMode::eWeightedAverage;
-}
-
 [[nodiscard]] auto ImageAspectMask(surface::PixelFormat format) -> vk::ImageAspectFlags {
     switch (surface::GetFormatType(format)) {
         case surface::SurfaceType::ColorTexture:
@@ -321,9 +308,7 @@ void CopyBufferToImage(vk::CommandBuffer cmdbuf, vk::Buffer src_buffer, vk::Imag
 
     if (view_formats.size() > 1) {
         image_ci.flags |= vk::ImageCreateFlagBits::eMutableFormat;
-        if (device.isKhrImageFormatListSupported()) {
-            image_ci.pNext = &image_format_list;
-        }
+        image_ci.pNext = &image_format_list;
     }
     return allocator.createImage(image_ci);
 }
@@ -362,10 +347,6 @@ auto TextureCacheRuntime::GetDeviceLocalMemory() const -> u64 {
 
 auto TextureCacheRuntime::GetDeviceMemoryUsage() const -> u64 {
     return device.getDeviceMemoryUsage();
-}
-
-auto TextureCacheRuntime::CanReportMemoryUsage() const -> bool {
-    return device.canReportMemoryUsage();
 }
 
 void TextureCacheRuntime::TickFrame() {}
@@ -494,27 +475,12 @@ TextureImageView::TextureImageView(TextureCacheRuntime& runtime,
 TextureImageView::~TextureImageView() = default;
 
 // TODO 这些需要修改
-TextureSampler::TextureSampler(TextureCacheRuntime& runtime, SamplerReduction reduction,
+TextureSampler::TextureSampler(TextureCacheRuntime& runtime,
                                int32_t imageMipLevels) {
     const auto& device = runtime.device;
-    const bool arbitrary_borders = runtime.device.isExtCustomBorderColorSupported();
     auto border_color = std::array<float, 4>{0, 0, 0, 0};
-    vk::ClearColorValue color{std::bit_cast<vk::ClearColorValue>(border_color)};
-    const vk::SamplerCustomBorderColorCreateInfoEXT border_ci =
-        vk::SamplerCustomBorderColorCreateInfoEXT().setCustomBorderColor(color).setFormat(
-            vk::Format::eUndefined);
 
-    const void* pnext = nullptr;
-    if (arbitrary_borders) {
-        pnext = &border_ci;
-    }
-    const vk::SamplerReductionModeCreateInfoEXT reduction_ci{
-        .pNext = pnext, .reductionMode = samplerReduction(reduction)};
-    if (runtime.device.isExtSamplerFilterMinmaxSupported()) {
-        pnext = &reduction_ci;
-    } else if (reduction_ci.reductionMode != vk::SamplerReductionMode::eWeightedAverage) {
-        SPDLOG_WARN("VK_EXT_sampler_filter_minmax is required");
-    }
+
     // Some games have samplers with garbage. Sanitize them here.
     const f32 max_anisotropy = std::clamp(device.getMaxAnisotropy(), 1.0F, 16.0F);
 
@@ -535,10 +501,8 @@ TextureSampler::TextureSampler(TextureCacheRuntime& runtime, SamplerReduction re
                 .setCompareOp(::vk::CompareOp::eLessOrEqual)
                 .setMinLod(.0f)
                 .setMaxLod(static_cast<float>(imageMipLevels))
-                .setBorderColor(arbitrary_borders ? vk::BorderColor::eFloatCustomEXT
-                                                  : ConvertBorderColor(border_color))
-                .setUnnormalizedCoordinates(VK_FALSE)
-                .setPNext(pnext));
+                .setBorderColor(ConvertBorderColor(border_color))
+                .setUnnormalizedCoordinates(VK_FALSE));
     };
 
     sampler = create_sampler(max_anisotropy);
@@ -546,27 +510,9 @@ TextureSampler::TextureSampler(TextureCacheRuntime& runtime, SamplerReduction re
 
 TextureSampler::TextureSampler(TextureCacheRuntime& runtime, SamplerPreset preset) {
     const auto& device = runtime.device;
-    const bool arbitrary_borders = runtime.device.isExtCustomBorderColorSupported();
     auto border_color = std::array<float, 4>{0, 0, 0, 0};
-    vk::ClearColorValue color{std::bit_cast<vk::ClearColorValue>(border_color)};
-    const vk::SamplerCustomBorderColorCreateInfoEXT border_ci =
-        vk::SamplerCustomBorderColorCreateInfoEXT().setCustomBorderColor(color).setFormat(
-            vk::Format::eUndefined);
 
     const void* pnext = nullptr;
-    if (arbitrary_borders) {
-        pnext = &border_ci;
-    }
-    vk::SamplerReductionModeCreateInfoEXT reduction_ci;
-    auto setReduction = [&](const SamplerReduction& reduction) -> void {
-        reduction_ci = vk::SamplerReductionModeCreateInfoEXT{
-            .pNext = pnext, .reductionMode = samplerReduction(reduction)};
-        if (runtime.device.isExtSamplerFilterMinmaxSupported()) {
-            pnext = &reduction_ci;
-        } else if (reduction_ci.reductionMode != vk::SamplerReductionMode::eWeightedAverage) {
-            SPDLOG_WARN("VK_EXT_sampler_filter_minmax is required");
-        }
-    };
 
     const auto create_sampler = [&](const f32 anisotropy, vk::Filter filter,
                                     vk::SamplerMipmapMode mipmapMode,
@@ -587,8 +533,7 @@ TextureSampler::TextureSampler(TextureCacheRuntime& runtime, SamplerPreset prese
                 .setCompareOp(::vk::CompareOp::eLessOrEqual)
                 .setMinLod(.0F)
                 .setMaxLod(VK_LOD_CLAMP_NONE)
-                .setBorderColor(arbitrary_borders ? vk::BorderColor::eFloatCustomEXT
-                                                  : ConvertBorderColor(border_color))
+                .setBorderColor(ConvertBorderColor(border_color))
                 .setUnnormalizedCoordinates(VK_FALSE)
                 .setPNext(pnext));
     };
@@ -597,32 +542,27 @@ TextureSampler::TextureSampler(TextureCacheRuntime& runtime, SamplerPreset prese
     const f32 max_anisotropy = std::clamp(device.getMaxAnisotropy(), 1.0F, 16.0F);
     switch (preset) {
         case SamplerPreset::Linear:
-            setReduction(SamplerReduction::WeightedAverage);
             sampler =
                 create_sampler(max_anisotropy, vk::Filter::eLinear, vk::SamplerMipmapMode::eLinear,
                                vk::SamplerAddressMode::eRepeat);
             break;
         case SamplerPreset::Nearest:
-            setReduction(SamplerReduction::WeightedAverage);
             sampler = create_sampler(max_anisotropy, vk::Filter::eNearest,
                                      vk::SamplerMipmapMode::eNearest,
                                      vk::SamplerAddressMode::eClampToEdge);
             break;
         case SamplerPreset::ShadowMin:
-            setReduction(SamplerReduction::Min);
             sampler =
                 create_sampler(max_anisotropy, vk::Filter::eLinear, vk::SamplerMipmapMode::eLinear,
                                vk::SamplerAddressMode::eClampToBorder);
             break;
         case SamplerPreset::HDRMax:
-            setReduction(SamplerReduction::Max);
             sampler =
                 create_sampler(max_anisotropy, vk::Filter::eLinear, vk::SamplerMipmapMode::eLinear,
                                vk::SamplerAddressMode::eClampToEdge);
             break;
         default:
             spdlog::warn("not set default SamplerPreset use Linear preset");
-            setReduction(SamplerReduction::WeightedAverage);
             sampler =
                 create_sampler(max_anisotropy, vk::Filter::eLinear, vk::SamplerMipmapMode::eLinear,
                                vk::SamplerAddressMode::eRepeat);

@@ -14,7 +14,7 @@ TextureCache<P>::TextureCache(Runtime& runtime_) : runtime{runtime_} {
     // This way the null resource becomes a compile time constant
     void(slot_images.insert());
     void(slot_image_views.insert(runtime_, NullImageViewParams{}));
-    void(slot_samplers.insert(runtime_, SamplerReduction::WeightedAverage, 1.F));
+    void(slot_samplers.insert(runtime_, 1.F));
 }
 template <class P>
 void TextureCache<P>::TickFrame() {

@@ -319,19 +319,12 @@ void GraphicsPipeline::makePipeline(vk::RenderPass render_pass) {
     const vk::PipelineTessellationStateCreateInfo tessellation_ci =
         vk::PipelineTessellationStateCreateInfo().setPatchControlPoints(3);
 
-    vk::PipelineViewportDepthClipControlCreateInfoEXT ndc_info =
-        vk::PipelineViewportDepthClipControlCreateInfoEXT().setNegativeOneToOne(
-            key_.state.ndc_minus_one_to_one.Value() != 0 ? VK_TRUE : VK_FALSE);
-
     const u32 num_viewports = std::min<u32>(device_.GetMaxViewports(), 16);
 
     vk::PipelineViewportStateCreateInfo viewport_ci = vk::PipelineViewportStateCreateInfo()
                                                           .setViewportCount(num_viewports)
                                                           .setScissorCount(num_viewports);
 
-    if (device_.IsExtDepthClipControlSupported()) {
-        ndc_info.pNext = std::exchange(viewport_ci.pNext, &ndc_info);
-    }
     vk::PipelineRasterizationStateCreateInfo rasterization_ci =
         vk::PipelineRasterizationStateCreateInfo()
             .setRasterizerDiscardEnable(VK_TRUE)
@@ -349,10 +342,7 @@ void GraphicsPipeline::makePipeline(vk::RenderPass render_pass) {
             key_.state.conservative_raster_enable
                 ? vk::ConservativeRasterizationModeEXT::eOverestimate
                 : vk::ConservativeRasterizationModeEXT::eDisabled);
-    vk::PipelineRasterizationProvokingVertexStateCreateInfoEXT provoking_vertex =
-        vk::PipelineRasterizationProvokingVertexStateCreateInfoEXT().setProvokingVertexMode(
-            key_.state.provoking_vertex_last ? vk::ProvokingVertexModeEXT::eFirstVertex
-                                             : vk::ProvokingVertexModeEXT::eLastVertex);
+
 
     if (IsLine(static_cast<vk::PrimitiveTopology>(input_assembly_topology)) &&
         device_.IsExtLineRasterizationSupported()) {
@@ -361,9 +351,7 @@ void GraphicsPipeline::makePipeline(vk::RenderPass render_pass) {
     if (device_.IsExtConservativeRasterizationSupported()) {
         conservative_raster.pNext = std::exchange(rasterization_ci.pNext, &conservative_raster);
     }
-    if (device_.IsExtProvokingVertexSupported()) {
-        provoking_vertex.pNext = std::exchange(rasterization_ci.pNext, &provoking_vertex);
-    }
+
 
     const auto multisample_ci = vk::PipelineMultisampleStateCreateInfo()
                                     .setRasterizationSamples(MsaaModeToVk(key_.state.msaa_mode))
@@ -463,9 +451,6 @@ void GraphicsPipeline::makePipeline(vk::RenderPass render_pass) {
             );
     }
     vk::PipelineCreateFlags flags{};
-    if (device_.IsKhrPipelineExecutablePropertiesEnabled()) {
-        flags |= vk::PipelineCreateFlagBits::eCaptureStatisticsKHR;
-    }
     small_vector<vk::Format, 8> formats;
     for (const auto& format : key_.state.color_formats) {
         if (format != surface::PixelFormat::Invalid) {

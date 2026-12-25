@@ -51,9 +51,6 @@ StagingBufferPool::StagingBufferPool(const Device& device_, MemoryAllocator& mem
         .queueFamilyIndexCount = 0,
         .pQueueFamilyIndices = nullptr,
     };
-    if (device.isExtTransformFeedbackSupported()) {
-        stream_ci.usage |= VK_BUFFER_USAGE_TRANSFORM_FEEDBACK_BUFFER_BIT_EXT;
-    }
     stream_buffer = memory_allocator.createBuffer(stream_ci, MemoryUsage::Stream);
     if (device.hasDebuggingToolAttached()) {
         stream_buffer.SetObjectNameEXT("Stream Buffer");
@@ -176,9 +173,7 @@ auto StagingBufferPool::CreateStagingBuffer(size_t size, MemoryUsage usage, bool
         .queueFamilyIndexCount = 0,
         .pQueueFamilyIndices = nullptr,
     };
-    if (device.isExtTransformFeedbackSupported()) {
-        buffer_ci.usage |= VK_BUFFER_USAGE_TRANSFORM_FEEDBACK_BUFFER_BIT_EXT;
-    }
+
     Buffer buffer = memory_allocator.createBuffer(buffer_ci, usage);
     if (device.hasDebuggingToolAttached()) {
         ++buffer_index;

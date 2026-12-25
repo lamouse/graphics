@@ -48,17 +48,8 @@ void FSR::CreateSampler() { m_sampler = present::utils::CreateBilinearSampler(m_
 void FSR::CreateShaders() {
     m_vert_shader = m_device.logical().createShaderModel(VULKAN_FIDELITYFX_FSR_VERT_SPV);
 
-    if (m_device.isFloat16Supported()) {
-        m_easu_shader =
-            m_device.logical().createShaderModel(VULKAN_FIDELITYFX_FSR_EASU_FP16_FRAG_SPV);
-        m_rcas_shader =
-            m_device.logical().createShaderModel(VULKAN_FIDELITYFX_FSR_RCAS_FP16_FRAG_SPV);
-    } else {
-        m_easu_shader =
-            m_device.logical().createShaderModel(VULKAN_FIDELITYFX_FSR_EASU_FP32_FRAG_SPV);
-        m_rcas_shader =
-            m_device.logical().createShaderModel(VULKAN_FIDELITYFX_FSR_RCAS_FP32_FRAG_SPV);
-    }
+    m_easu_shader = m_device.logical().createShaderModel(VULKAN_FIDELITYFX_FSR_EASU_FP32_FRAG_SPV);
+    m_rcas_shader = m_device.logical().createShaderModel(VULKAN_FIDELITYFX_FSR_RCAS_FP32_FRAG_SPV);
 }
 
 void FSR::CreateDescriptorPool() {

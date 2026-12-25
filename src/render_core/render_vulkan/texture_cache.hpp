@@ -45,8 +45,6 @@ class TextureCacheRuntime {
 
         [[nodiscard]] auto GetDeviceMemoryUsage() const -> u64;
 
-        [[nodiscard]] auto CanReportMemoryUsage() const -> bool;
-
         const Device& device;
         scheduler::Scheduler& scheduler;
         MemoryAllocator& memory_allocator;
@@ -132,7 +130,7 @@ class TextureImageView : public render::texture::ImageViewBase {
 
 class TextureSampler {
     public:
-        explicit TextureSampler(TextureCacheRuntime&, SamplerReduction reduction,
+        explicit TextureSampler(TextureCacheRuntime&,
                                 int32_t imageMipLevels);
         explicit TextureSampler(TextureCacheRuntime& runtime, SamplerPreset preset);
         [[nodiscard]] auto Handle() const noexcept -> vk::Sampler { return *sampler; }

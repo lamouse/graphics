@@ -13,12 +13,6 @@ enum class SwizzleSource : std::uint8_t {
     OneFloat = 7,
 };
 
-enum class SamplerReduction : std::uint8_t {
-    WeightedAverage = 0,
-    Min = 1,
-    Max = 2,
-};
-
 enum class SamplerPreset : std::uint8_t {
     Linear = 0,
     Nearest = 1,

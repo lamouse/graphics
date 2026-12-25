@@ -72,9 +72,7 @@ template <class P>
 void BufferCache<P>::TickFrame() {
     runtime.TickFrame();
     // If we can obtain the memory info, use it instead of the estimate.
-    if (runtime.CanReportMemoryUsage()) {
-        total_used_memory = runtime.GetDeviceMemoryUsage();
-    }
+    total_used_memory = runtime.GetDeviceMemoryUsage();
 }
 
 template <class P>

@@ -10,9 +10,6 @@
 #include "vulkan_utils.hpp"
 namespace render::vulkan {
 auto SelectScaleForceShader(const Device& device) -> ShaderModule {
-    if (device.isFloat16Supported()) {
-        return device.logical().createShaderModel(VULKAN_PRESENT_SCALEFORCE_FP16_FRAG_SPV);
-    }
     return device.logical().createShaderModel(VULKAN_PRESENT_SCALEFORCE_FP32_FRAG_SPV);
 
 }  // anonymous namespace

@@ -37,13 +37,8 @@ ComputePipeline::ComputePipeline(const Device& device_, VulkanPipelineCache& pip
         descriptor_update_template =
             builder.CreateTemplate(*descriptor_set_layout, *pipeline_layout, false);
         descriptor_allocator = descriptor_pool.allocator(*descriptor_set_layout, info);
-        const vk::PipelineShaderStageRequiredSubgroupSizeCreateInfo subgroup_size_ci{
-            .requiredSubgroupSize = GUEST_WARP_SIZE
-        };
+  
         vk::PipelineCreateFlags flags{};
-        if (device.IsKhrPipelineExecutablePropertiesEnabled()) {
-            flags |= vk::PipelineCreateFlagBits::eCaptureStatisticsKHR;
-        }
         pipeline = device.logical().createPipeline(
             vk::ComputePipelineCreateInfo()
                 .setFlags(flags)
@@ -51,9 +46,7 @@ ComputePipeline::ComputePipeline(const Device& device_, VulkanPipelineCache& pip
                               .setStage(vk::ShaderStageFlagBits::eCompute)
                               .setModule(*spv_module)
                               .setPName("main")
-                              .setPNext(device.isExtSubgroupSizeControlSupported()
-                                            ? &subgroup_size_ci
-                                            : nullptr))
+                              )
                 .setLayout(*pipeline_layout),
             *pipeline_cache);
         std::scoped_lock lock{build_mutex};

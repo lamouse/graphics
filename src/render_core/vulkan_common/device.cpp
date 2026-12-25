@@ -262,7 +262,6 @@ Device::Device(vk::Instance instance, vk::PhysicalDevice physical, vk::SurfaceKH
     const bool is_radv = driver_id == ::vk::DriverId::eMesaRadv;
     const bool is_amd_driver =
         driver_id == ::vk::DriverId::eAmdProprietary || driver_id == ::vk::DriverId::eAmdOpenSource;
-    const bool is_amd = is_amd_driver || is_radv;
     const bool is_intel_windows = driver_id == ::vk::DriverId::eIntelProprietaryWindows;
     const bool is_intel_anv = driver_id == ::vk::DriverId::eIntelOpenSourceMESA;
     const bool is_nvidia = driver_id == ::vk::DriverId::eNvidiaProprietary;
@@ -290,9 +289,6 @@ Device::Device(vk::Instance instance, vk::PhysicalDevice physical, vk::SurfaceKH
         testDepthStencilBlits(vk::Format::eD32SfloatS8Uint);
     vk::PhysicalDeviceProperties properties = properties_.properties_;
     misc_features_.is_optimal_astc_supported = computeIsOptimalAstcSupported();
-    misc_features_.is_warp_potentially_bigger =
-        !extensions_.subgroup_size_control ||
-        properties_.subgroup_size_control_.maxSubgroupSize > GUEST_WARP_SIZE;
 
     misc_features_.is_integrated =
         properties.deviceType ==
@@ -307,11 +303,7 @@ Device::Device(vk::Instance instance, vk::PhysicalDevice physical, vk::SurfaceKH
     misc_features_.supports_conditional_barriers = !(is_intel_anv || is_intel_windows);
     collectPhysicalMemoryInfo();
     collectToolingInfo();
-    if (is_qualcomm || is_turnip) {
-        SPDLOG_WARN("Qualcomm and Turnip drivers have broken VK_EXT_custom_border_color");
-        removeExtensionFeature(extensions_.custom_border_color, features_.custom_border_color,
-                               VK_EXT_CUSTOM_BORDER_COLOR_EXTENSION_NAME);
-    }
+
     if (is_qualcomm) {
         misc_features_.must_emulate_scaled_formats = true;
 
@@ -321,33 +313,6 @@ Device::Device(vk::Instance instance, vk::PhysicalDevice physical, vk::SurfaceKH
 
         SPDLOG_WARN("Qualcomm drivers have a slow VK_KHR_push_descriptor implementation");
         removeExtension(extensions_.push_descriptor, VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME);
-    }
-    if (is_arm) {
-        misc_features_.must_emulate_scaled_formats = true;
-
-        SPDLOG_WARN("ARM drivers have broken VK_EXT_extended_dynamic_state");
-        removeExtensionFeature(extensions_.extended_dynamic_state, features_.extended_dynamic_state,
-                               VK_EXT_EXTENDED_DYNAMIC_STATE_EXTENSION_NAME);
-    }
-
-    if (is_nvidia) {
-        const uint32_t nv_major_version = (properties_.properties_.driverVersion >> 22) & 0x3ff;
-        const auto arch = nvidia_arch;
-        if (arch >= utils::NvidiaArchitecture::Arch_AmpereOrNewer) {
-            SPDLOG_WARN("Ampere and newer have broken float16 math");
-            features_.shader_float16_int8.shaderFloat16 = false;
-        } else if (arch <= utils::NvidiaArchitecture::Arch_Volta) {
-            if (nv_major_version < 527) {
-                SPDLOG_WARN("{} Volta and older have broken VK_KHR_push_descriptor",
-                            "Render_Vulkan");
-                removeExtension(extensions_.push_descriptor, VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME);
-            }
-        }
-        if (nv_major_version >= 510) {
-            SPDLOG_WARN("{} NVIDIA Drivers >= 510 do not support MSAA image blits",
-                        "Render_Vulkan");
-            misc_features_.cant_blit_msaa = true;
-        }
     }
 
     if (extensions_.extended_dynamic_state && is_radv) {
@@ -431,28 +396,10 @@ Device::Device(vk::Instance instance, vk::PhysicalDevice physical, vk::SurfaceKH
     }
     sets_per_pool_ = 64;
 
-    if (is_amd_driver) {
-        // AMD drivers need a higher amount of Sets per Pool in certain circumstances like in XC2.
-        sets_per_pool_ = 96;
-        // Disable VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT on AMD GCN4 and lower as it is broken.
-        if (!features_.shader_float16_int8.shaderFloat16) {
-            SPDLOG_WARN("AMD GCN4 and earlier have broken VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT");
-            misc_features_.has_broken_cube_compatibility = true;
-        }
-    }
-
     if (is_qualcomm) {
         const uint32_t version = (properties_.properties_.driverVersion << 3) >> 3;
         if (version < VK_MAKE_API_VERSION(0, 255, 615, 512)) {
             misc_features_.has_broken_parallel_compiling = true;
-        }
-    }
-    if (extensions_.sampler_filter_minmax && is_amd) {
-        // Disable ext_sampler_filter_minmax on AMD GCN4 and lower as it is broken.
-        if (!features_.shader_float16_int8.shaderFloat16) {
-            SPDLOG_WARN("AMD GCN4 and earlier have broken VK_EXT_sampler_filter_minmax");
-            removeExtension(extensions_.sampler_filter_minmax,
-                            VK_EXT_SAMPLER_FILTER_MINMAX_EXTENSION_NAME);
         }
     }
 
@@ -466,24 +413,10 @@ Device::Device(vk::Instance instance, vk::PhysicalDevice physical, vk::SurfaceKH
         }
     }
 
-    if (features_.shader_float16_int8.shaderFloat16 && is_intel_windows) {
-        // Intel's compiler crashes when using fp16 on Astral Chain, disable it for the time being.
-        SPDLOG_WARN("Intel has broken float16 math");
-        features_.shader_float16_int8.shaderFloat16 = false;
-    }
-    if (is_intel_windows) {
-        SPDLOG_WARN("Intel proprietary drivers do not support MSAA image blits");
-        misc_features_.cant_blit_msaa = true;
-    }
-
     misc_features_.has_broken_compute =
         utils::checkBrokenCompute(static_cast<vk::DriverId>(properties_.driver_.driverID),
                                   properties_.properties_.driverVersion) &&
         !settings::values.enable_compute_pipelines.GetValue();
-    if (is_intel_anv || (is_qualcomm && !is_s8gen2)) {
-        SPDLOG_WARN("Driver does not support native BGR format");
-        misc_features_.must_emulate_bgr565 = true;
-    }
 
     if (extensions_.push_descriptor && is_intel_anv) {
         const uint32_t version = (properties_.properties_.driverVersion << 3) >> 3;
@@ -628,7 +561,6 @@ auto Device::getSuitability(bool requires_swapchain) -> bool {
     }
 
     FOR_EACH_VK_RECOMMENDED_EXTENSION(LOG_EXTENSION);
-    FOR_EACH_VK_MANDATORY_EXTENSION(CHECK_EXTENSION);
 
     if (requires_swapchain) {
         CHECK_EXTENSION(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
@@ -650,7 +582,6 @@ auto Device::getSuitability(bool requires_swapchain) -> bool {
         SetNext(next, features_.var_name);                     \
     }
 
-    FOR_EACH_VK_FEATURE_1_1(FEATURE);
     FOR_EACH_VK_FEATURE_EXT(EXT_FEATURE);
     if (instance_version_ >= VK_API_VERSION_1_2) {
         FOR_EACH_VK_FEATURE_1_2(FEATURE);
@@ -668,41 +599,13 @@ auto Device::getSuitability(bool requires_swapchain) -> bool {
     physical_.getFeatures2(&features2_);
     features_.features = features2_.features;
 
-    // Some features are mandatory. Check those.
-#define CHECK_FEATURE(feature, name)                        \
-    if (!features_.feature.name) {                          \
-        SPDLOG_ERROR("Missing required feature {}", #name); \
-        suitable = false;                                   \
-    }
-
-#define LOG_FEATURE(feature, name)                               \
-    if (!features_.feature.name) {                               \
-        SPDLOG_INFO("Device doesn't support feature {}", #name); \
-    }
-
-    FOR_EACH_VK_RECOMMENDED_FEATURE(LOG_FEATURE);
-    FOR_EACH_VK_MANDATORY_FEATURE(CHECK_FEATURE);
-
-#undef LOG_FEATURE
-#undef CHECK_FEATURE
-
     // Set next pointer.
     next = &properties2_.pNext;
     SetNext(next, properties_.driver_);
     SetNext(next, properties_.subgroup_properties_);
 
-    // Retrieve relevant extension properties.
-    if (extensions_.shader_float_controls) {
-        SetNext(next, properties_.float_controls_);
-    }
     if (extensions_.push_descriptor) {
         SetNext(next, properties_.push_descriptor_);
-    }
-    if (extensions_.subgroup_size_control || features_.subgroup_size_control.subgroupSizeControl) {
-        SetNext(next, properties_.subgroup_size_control_);
-    }
-    if (extensions_.transform_feedback) {
-        SetNext(next, properties_.transform_feedback_);
     }
     physical_.getProperties2(&properties2_);
     // properties2_ = physical_.getProperties2();
@@ -734,26 +637,6 @@ auto Device::getSuitability(bool requires_swapchain) -> bool {
     return suitable;
 }
 void Device::removeUnsuitableExtensions() {
-    // VK_EXT_custom_border_color
-    extensions_.custom_border_color = features_.custom_border_color.customBorderColors &&
-                                      features_.custom_border_color.customBorderColorWithoutFormat;
-    removeExtensionFeatureIfUnsuitable(extensions_.custom_border_color,
-                                       features_.custom_border_color,
-                                       VK_EXT_CUSTOM_BORDER_COLOR_EXTENSION_NAME);
-
-    // VK_EXT_depth_bias_control
-    extensions_.depth_bias_control =
-        features_.depth_bias_control.depthBiasControl &&
-        features_.depth_bias_control.leastRepresentableValueForceUnormRepresentation;
-    removeExtensionFeatureIfUnsuitable(extensions_.depth_bias_control, features_.depth_bias_control,
-                                       VK_EXT_DEPTH_BIAS_CONTROL_EXTENSION_NAME);
-
-    // VK_EXT_depth_clip_control
-    extensions_.depth_clip_control =
-        static_cast<bool>(features_.depth_clip_control.depthClipControl);
-    removeExtensionFeatureIfUnsuitable(extensions_.depth_clip_control, features_.depth_clip_control,
-                                       VK_EXT_DEPTH_CLIP_CONTROL_EXTENSION_NAME);
-
     // VK_EXT_extended_dynamic_state
     extensions_.extended_dynamic_state =
         static_cast<bool>(features_.extended_dynamic_state.extendedDynamicState);
@@ -787,77 +670,12 @@ void Device::removeUnsuitableExtensions() {
                                        features_.extended_dynamic_state3,
                                        VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME);
 
-    // VK_EXT_provoking_vertex
-    extensions_.provoking_vertex =
-        features_.provoking_vertex.provokingVertexLast &&
-        features_.provoking_vertex.transformFeedbackPreservesProvokingVertex;
-    removeExtensionFeatureIfUnsuitable(extensions_.provoking_vertex, features_.provoking_vertex,
-                                       VK_EXT_PROVOKING_VERTEX_EXTENSION_NAME);
-
-    // VK_KHR_shader_atomic_int64
-    extensions_.shader_atomic_int64 = features_.shader_atomic_int64.shaderBufferInt64Atomics &&
-                                      features_.shader_atomic_int64.shaderSharedInt64Atomics;
-    removeExtensionFeatureIfUnsuitable(extensions_.shader_atomic_int64,
-                                       features_.shader_atomic_int64,
-                                       VK_KHR_SHADER_ATOMIC_INT64_EXTENSION_NAME);
-
-    // VK_EXT_shader_demote_to_helper_invocation
-    extensions_.shader_demote_to_helper_invocation = static_cast<bool>(
-        features_.shader_demote_to_helper_invocation.shaderDemoteToHelperInvocation);
-    removeExtensionFeatureIfUnsuitable(extensions_.shader_demote_to_helper_invocation,
-                                       features_.shader_demote_to_helper_invocation,
-                                       VK_EXT_SHADER_DEMOTE_TO_HELPER_INVOCATION_EXTENSION_NAME);
-
-    // VK_EXT_subgroup_size_control
-    extensions_.subgroup_size_control =
-        features_.subgroup_size_control.subgroupSizeControl &&
-        properties_.subgroup_size_control_.minSubgroupSize <= GUEST_WARP_SIZE &&
-        properties_.subgroup_size_control_.maxSubgroupSize >= GUEST_WARP_SIZE;
-    removeExtensionFeatureIfUnsuitable(extensions_.subgroup_size_control,
-                                       features_.subgroup_size_control,
-                                       VK_EXT_SUBGROUP_SIZE_CONTROL_EXTENSION_NAME);
-
-    // VK_EXT_transform_feedback
-    extensions_.transform_feedback =
-        features_.transform_feedback.transformFeedback &&
-        features_.transform_feedback.geometryStreams &&
-        properties_.transform_feedback_.maxTransformFeedbackStreams >= 4 &&
-        properties_.transform_feedback_.maxTransformFeedbackBuffers > 0 &&
-        properties_.transform_feedback_.transformFeedbackQueries &&
-        properties_.transform_feedback_.transformFeedbackDraw;
-    removeExtensionFeatureIfUnsuitable(extensions_.transform_feedback, features_.transform_feedback,
-                                       VK_EXT_TRANSFORM_FEEDBACK_EXTENSION_NAME);
-
     // VK_EXT_vertex_input_dynamic_state
     extensions_.vertex_input_dynamic_state =
         static_cast<bool>(features_.vertex_input_dynamic_state.vertexInputDynamicState);
     removeExtensionFeatureIfUnsuitable(extensions_.vertex_input_dynamic_state,
                                        features_.vertex_input_dynamic_state,
                                        VK_EXT_VERTEX_INPUT_DYNAMIC_STATE_EXTENSION_NAME);
-
-    // VK_KHR_pipeline_executable_properties
-    if (settings::values.renderer_shader_feedback.GetValue()) {
-        extensions_.pipeline_executable_properties =
-            static_cast<bool>(features_.pipeline_executable_properties.pipelineExecutableInfo);
-        removeExtensionFeatureIfUnsuitable(extensions_.pipeline_executable_properties,
-                                           features_.pipeline_executable_properties,
-                                           VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME);
-    } else {
-        removeExtensionFeature(extensions_.pipeline_executable_properties,
-                               features_.pipeline_executable_properties,
-                               VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME);
-    }
-
-    // VK_KHR_workgroup_memory_explicit_layout
-    extensions_.workgroup_memory_explicit_layout =
-        features_.features.shaderInt16 &&
-        features_.workgroup_memory_explicit_layout.workgroupMemoryExplicitLayout &&
-        features_.workgroup_memory_explicit_layout.workgroupMemoryExplicitLayout8BitAccess &&
-        features_.workgroup_memory_explicit_layout.workgroupMemoryExplicitLayout16BitAccess &&
-        features_.workgroup_memory_explicit_layout.workgroupMemoryExplicitLayoutScalarBlockLayout;
-    removeExtensionFeatureIfUnsuitable(extensions_.workgroup_memory_explicit_layout,
-                                       features_.workgroup_memory_explicit_layout,
-                                       VK_KHR_WORKGROUP_MEMORY_EXPLICIT_LAYOUT_EXTENSION_NAME);
 }
 template <typename Feature>
 void Device::removeExtensionFeatureIfUnsuitable(bool is_suitable, Feature& feature,
@@ -942,7 +760,7 @@ auto Device::getDeviceQueueCreateInfos() const -> std::vector<vk::DeviceQueueCre
     static constexpr float QUEUE_PRIORITY = 1.0f;
 
     const std::unordered_set unique_queue_families{graphics_family_, present_family_,
-                                                       compute_family_};
+                                                   compute_family_};
     std::vector<vk::DeviceQueueCreateInfo> queue_cis;
     queue_cis.reserve(unique_queue_families.size());
 
@@ -1052,11 +870,9 @@ void Device::collectPhysicalMemoryInfo() {
         if (is_heap_local) {
             local_memory += memory_heaps.size;
         }
-        if (extensions_.memory_budget) {
-            device_initial_usage += budget.heapUsage[element];
-            device_access_memory_ += budget.heapBudget[element];
-            continue;
-        }
+        device_initial_usage += budget.heapUsage[element];
+        device_access_memory_ += budget.heapBudget[element];
+        continue;
         device_access_memory_ += memory_heaps.size;
         element++;
     }
@@ -1104,13 +920,6 @@ auto Device::hasTimelineSemaphore() const -> bool {
         return false;
     }
     return static_cast<bool>(features_.timeline_semaphore.timelineSemaphore);
-}
-
-void Device::reportLoss() const {
-    SPDLOG_CRITICAL("Device loss occurred!");
-
-    // Wait for the log to flush and for Nsight Aftermath to dump the results
-    std::this_thread::sleep_for(std::chrono::seconds{15});
 }
 
 auto Device::surfaceFormat(FormatType format_type, bool with_srgb,

@@ -62,8 +62,6 @@ class BufferCacheRuntime {
 
         [[nodiscard]] auto GetDeviceMemoryUsage() const -> u64;
 
-        [[nodiscard]] auto CanReportMemoryUsage() const -> bool;
-
         [[nodiscard]] auto GetStorageBufferAlignment() const -> u32;
 
         [[nodiscard]] auto UploadStagingBuffer(size_t size) -> StagingBufferRef;
@@ -87,10 +85,6 @@ class BufferCacheRuntime {
         void BindVertexBuffer(u32 index, vk::Buffer buffer, u32 offset, u32 size, u32 stride);
 
         void BindVertexBuffers(std::unique_ptr<buffer::HostBindings<BaseBufferCache>>&& bindings);
-
-        void BindTransformFeedbackBuffer(u32 index, vk::Buffer buffer, u32 offset, u32 size);
-
-        void BindTransformFeedbackBuffers(buffer::HostBindings<BaseBufferCache>& bindings);
 
         auto BindMappedUniformBuffer([[maybe_unused]] size_t stage,
                                      [[maybe_unused]] u32 binding_index, u32 size)

@@ -41,12 +41,6 @@ auto CreateBuffer(const Device& device, const MemoryAllocator& memory_allocator,
         VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT |
         VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT |
         VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT;
-    if (device.IsExtTransformFeedbackSupported()) {
-        flags |= VK_BUFFER_USAGE_TRANSFORM_FEEDBACK_BUFFER_BIT_EXT;
-    }
-    if (device.IsExtConditionalRendering()) {
-        flags |= VK_BUFFER_USAGE_CONDITIONAL_RENDERING_BIT_EXT;
-    }
     const VkBufferCreateInfo buffer_ci = {
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
         .pNext = nullptr,
@@ -142,10 +136,6 @@ auto BufferCacheRuntime::GetDeviceLocalMemory() const -> u64 {
 
 auto BufferCacheRuntime::GetDeviceMemoryUsage() const -> u64 {
     return device.getDeviceMemoryUsage();
-}
-
-auto BufferCacheRuntime::CanReportMemoryUsage() const -> bool {
-    return device.canReportMemoryUsage();
 }
 
 auto BufferCacheRuntime::GetStorageBufferAlignment() const -> u32 {
@@ -337,44 +327,6 @@ void BufferCacheRuntime::BindVertexBuffers(
     }
 }
 
-void BufferCacheRuntime::BindTransformFeedbackBuffer(u32 index, vk::Buffer buffer, u32 offset,
-                                                     u32 size) {
-    if (!device.IsExtTransformFeedbackSupported()) {
-        // Already logged in the rasterizer
-        return;
-    }
-    if (buffer == VK_NULL_HANDLE) {
-        // Vulkan doesn't support null transform feedback buffers.
-        // Replace it with our own null buffer.
-        ReserveNullBuffer();
-        buffer = *null_buffer;
-        offset = 0;
-        size = 0;
-    }
-    scheduler.record([index, buffer, offset, size](vk::CommandBuffer cmdbuf) {
-        const vk::DeviceSize vk_offset = offset;
-        const vk::DeviceSize vk_size = size;
-        cmdbuf.bindTransformFeedbackBuffersEXT(index, 1, &buffer, &vk_offset, &vk_size);
-    });
-}
-
-void BufferCacheRuntime::BindTransformFeedbackBuffers(
-    buffer::HostBindings<BaseBufferCache>& bindings) {
-    if (!device.IsExtTransformFeedbackSupported()) {
-        // Already logged in the rasterizer
-        return;
-    }
-    boost::container::small_vector<vk::Buffer, 4> buffer_handles;
-    for (u32 index = 0; index < bindings.buffers.size(); ++index) {
-        buffer_handles.push_back(bindings.buffers[index]->Handle());
-    }
-    scheduler.record([bindings_ = std::move(bindings),
-                      buffer_handles_ = std::move(buffer_handles)](vk::CommandBuffer cmdbuf) {
-        cmdbuf.bindTransformFeedbackBuffersEXT(0, static_cast<u32>(buffer_handles_.size()),
-                                               buffer_handles_.data(), bindings_.offsets.data(),
-                                               bindings_.sizes.data());
-    });
-}
 
 void BufferCacheRuntime::ReserveNullBuffer() {
     if (!null_buffer) {
@@ -394,9 +346,6 @@ auto BufferCacheRuntime::CreateNullBuffer() -> Buffer {
         .queueFamilyIndexCount = 0,
         .pQueueFamilyIndices = nullptr,
     };
-    if (device.IsExtTransformFeedbackSupported()) {
-        create_info.usage |= VK_BUFFER_USAGE_TRANSFORM_FEEDBACK_BUFFER_BIT_EXT;
-    }
     Buffer ret = memory_allocator.createBuffer(create_info, MemoryUsage::DeviceLocal);
     if (device.hasDebuggingToolAttached()) {
         ret.SetObjectNameEXT("Null buffer");
