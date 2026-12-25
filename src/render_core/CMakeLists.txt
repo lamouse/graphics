@@ -99,8 +99,8 @@ add_library(${LIB_NAME} STATIC
         texture_cache/texture_cache_base.hpp
         texture_cache/utils.cpp
         texture_cache/utils.hpp
-        vulkan_common/debug_callback.cpp
-        vulkan_common/debug_callback.hpp
+        vulkan_common/vk_debug_callback.cpp
+        vulkan_common/vk_debug_callback.hpp
         vulkan_common/device.cpp
         vulkan_common/device.hpp
         vulkan_common/device_utils.cpp
