@@ -80,14 +80,11 @@ auto chooseSwapExtent(const ::vk::SurfaceCapabilitiesKHR& capabilities, uint32_t
     if (capabilities.currentExtent.width != std::numeric_limits<uint32_t>::max()) {
         return capabilities.currentExtent;
     }
-    ::vk::Extent2D actualExtent = {static_cast<uint32_t>(width), static_cast<uint32_t>(height)};
 
-    actualExtent.width = std::clamp(actualExtent.width, capabilities.minImageExtent.width,
-                                    capabilities.maxImageExtent.width);
-    actualExtent.height = std::clamp(actualExtent.height, capabilities.minImageExtent.height,
-                                     capabilities.maxImageExtent.height);
-
-    return actualExtent;
+    return ::vk::Extent2D{.width = std::clamp(width, capabilities.minImageExtent.width,
+                                              capabilities.maxImageExtent.width),
+                          .height = std::clamp(height, capabilities.minImageExtent.height,
+                                               capabilities.maxImageExtent.height)};
 }
 
 }  // namespace
