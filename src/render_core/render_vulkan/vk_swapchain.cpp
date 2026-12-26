@@ -87,6 +87,22 @@ auto chooseSwapExtent(const ::vk::SurfaceCapabilitiesKHR& capabilities, uint32_t
                                                capabilities.maxImageExtent.height)};
 }
 
+uint32_t chooseSwapMinImageCount(vk::SurfaceCapabilitiesKHR const &capabilities){
+    uint32_t requested_image_count{capabilities.minImageCount + 1};
+    // Ensure Triple buffering if possible.
+    if (capabilities.maxImageCount > 0) {
+        if (requested_image_count > capabilities.maxImageCount) {
+            requested_image_count = capabilities.maxImageCount;
+        } else {
+            requested_image_count =
+                std::max(requested_image_count, std::min(3U, capabilities.maxImageCount));
+        }
+    } else {
+        requested_image_count = std::max(requested_image_count, 3U);
+    }
+    return requested_image_count;
+}
+
 }  // namespace
 
 Swapchain::Swapchain(vk::SurfaceKHR surface, const Device& device, scheduler::Scheduler& scheduler,
@@ -150,23 +166,11 @@ void Swapchain::createSwapchain(const vk::SurfaceCapabilitiesKHR& capabilities) 
     init_sync_mode();
     present_mode_ = chooseSwapPresentMode(has_imm_, has_mailbox_, has_fifo_relaxed_);
 
-    uint32_t requested_image_count{capabilities.minImageCount + 1};
-    // Ensure Triple buffering if possible.
-    if (capabilities.maxImageCount > 0) {
-        if (requested_image_count > capabilities.maxImageCount) {
-            requested_image_count = capabilities.maxImageCount;
-        } else {
-            requested_image_count =
-                std::max(requested_image_count, std::min(3U, capabilities.maxImageCount));
-        }
-    } else {
-        requested_image_count = std::max(requested_image_count, 3U);
-    }
 
     vk::SwapchainCreateInfoKHR createInfo =
         vk::SwapchainCreateInfoKHR()
             .setSurface(surface_)
-            .setMinImageCount(requested_image_count)
+            .setMinImageCount(chooseSwapMinImageCount(capabilities))
             .setImageFormat(surface_format_.format)
             .setImageColorSpace(surface_format_.colorSpace)
             .setImageArrayLayers(1)
