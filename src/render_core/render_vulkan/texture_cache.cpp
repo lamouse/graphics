@@ -534,7 +534,7 @@ TextureSampler::TextureSampler(TextureCacheRuntime& runtime, SamplerPreset prese
                 .setMinLod(.0F)
                 .setMaxLod(VK_LOD_CLAMP_NONE)
                 .setBorderColor(ConvertBorderColor(border_color))
-                .setUnnormalizedCoordinates(VK_FALSE)
+                .setUnnormalizedCoordinates(vk::True)
                 .setPNext(pnext));
     };
 
