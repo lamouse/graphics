@@ -100,10 +100,10 @@ elseif (LINUX OR APPLE)
 endif ()
 include(CPM)
 CPMAddPackage(
-        URI "gh:KhronosGroup/Vulkan-Headers@1.4.328"
+        URI "gh:KhronosGroup/Vulkan-Headers@1.4.372"
 )
 CPMAddPackage(
-        URI "gh:GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator@3.3.0"
+        URI "gh:GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator@3.5.0"
 )
 
 CPMAddPackage(
