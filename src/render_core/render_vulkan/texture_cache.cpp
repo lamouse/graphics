@@ -527,14 +527,14 @@ TextureSampler::TextureSampler(TextureCacheRuntime& runtime, SamplerPreset prese
                 .setAddressModeV(samplerAddressMode)
                 .setAddressModeW(samplerAddressMode)
                 .setMipLodBias(.0f)
-                .setAnisotropyEnable(anisotropy > 1.0F ? VK_TRUE : VK_FALSE)
+                .setAnisotropyEnable(anisotropy > 1.0F ? vk::True : vk::False)
                 .setMaxAnisotropy(anisotropy)
                 .setCompareEnable(VK_FALSE)
                 .setCompareOp(::vk::CompareOp::eLessOrEqual)
                 .setMinLod(.0F)
                 .setMaxLod(VK_LOD_CLAMP_NONE)
                 .setBorderColor(ConvertBorderColor(border_color))
-                .setUnnormalizedCoordinates(vk::True)
+                .setUnnormalizedCoordinates(vk::False)
                 .setPNext(pnext));
     };
 
