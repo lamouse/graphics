@@ -11,10 +11,6 @@
 
 #include "render_core/render_vulkan/vk_state_tracker.hpp"
 
-#ifdef MemoryBarrier
-#undef MemoryBarrier
-#endif
-
 namespace render::vulkan::scheduler {
 void Scheduler::CommandChunk::executeAll(vk::CommandBuffer cmdbuf,
                                          vk::CommandBuffer upload_cmdbuf) {

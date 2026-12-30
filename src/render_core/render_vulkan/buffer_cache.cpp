@@ -7,9 +7,7 @@
 #include "staging_buffer_pool.hpp"
 #include "common/alignment.h"
 
-#if defined(MemoryBarrier)
-#undef MemoryBarrier
-#endif
+
 namespace render::vulkan {
 
 namespace {

@@ -454,7 +454,6 @@ void DownloadColorImage(vk::CommandBuffer& cmdbuf, vk::Image image, vk::Buffer b
                 .layerCount = VK_REMAINING_MIP_LEVELS,
             },
     };
-#undef MemoryBarrier
     constexpr vk::MemoryBarrier memory_write_barrier{
         .srcAccessMask = vk::AccessFlagBits::eMemoryWrite,
         .dstAccessMask = vk::AccessFlagBits::eMemoryRead | vk::AccessFlagBits::eMemoryWrite,

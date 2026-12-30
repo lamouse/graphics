@@ -7,9 +7,7 @@
 #include <tracy/Tracy.hpp>
 #include "common/settings.hpp"
 #include "shader_tools/stage.h"
-#ifdef MemoryBarrier
-#undef MemoryBarrier
-#endif
+
 using IsInstance = bool;
 
 namespace {

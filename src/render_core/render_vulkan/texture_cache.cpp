@@ -5,7 +5,7 @@
 #include "staging_buffer_pool.hpp"
 #include "texture/formatter.h"
 #include "common/assert.hpp"
-#undef MemoryBarrier
+
 
 namespace render::vulkan {
 namespace {
