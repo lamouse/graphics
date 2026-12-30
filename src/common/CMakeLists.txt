@@ -34,10 +34,11 @@ add_library(${LIB_COMMON_NAME} STATIC
         unique_function.h
 )
 
-# target_sources(${LIB_COMMON_NAME} PUBLIC
-#         FILE_SET CXX_MODULES
-#         FILES ${MODULE_FILES} # 这里传入 setting.cppm
-# )
+target_sources(${LIB_COMMON_NAME} PUBLIC 
+        FILE_SET common_modules TYPE CXX_MODULES
+        FILES 
+        common_module.ixx
+)
 
 if(MSVC)
     target_compile_options(${LIB_COMMON_NAME} PRIVATE

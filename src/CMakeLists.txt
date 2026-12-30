@@ -1,4 +1,6 @@
 include_directories(.)
+set(CMAKE_CXX_SCAN_FOR_MODULES ON)
+
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 # CMake seems to only define _DEBUG on Windows
@@ -9,6 +11,8 @@ if(WIN32)
     add_compile_definitions(NOMINMAX)
     add_compile_definitions(SPDLOG_WCHAR_TO_UTF8_SUPPORT)
 endif()
+
+
 
 if(MSVC)
     # set(CMAKE_CONFIGURATION_TYPES Debug Release CACHE STRING "" FORCE)
