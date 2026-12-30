@@ -23,3 +23,4 @@ CMakeUserPresets.json
 *.sublime-project
 *.sublime-workspace
 .qmlls.ini
+mcp.json
