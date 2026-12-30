@@ -11,7 +11,6 @@
 #include "render_pass.hpp"
 #include "pipeline_helper.hpp"
 #include "shader_tools/stage.h"
-#include <gsl/gsl>
 #include <xxhash.h>
 #if defined(_MSC_VER) && defined(NDEBUG)
 #define LAMBDA_FORCEINLINE [[msvc::forceinline]]
@@ -173,11 +172,11 @@ GraphicsPipeline::GraphicsPipeline(
     }
     uint32_t push_constant_size = 0;
     for (u32 stage = 0; stage < NUM_STAGES; ++stage) {
-        const shader::Info* const info{gsl::at(infos, stage)};
+        const shader::Info* const info{infos[stage]};
         if (!info) {
             continue;
         }
-        gsl::at(stage_infos, stage) = *info;
+        stage_infos[stage] = *info;
         num_textures += shader::NumDescriptors(info->texture_descriptors);
         if (info->push_constants.size > 0) {
             push_constant_size = info->push_constants.size;
