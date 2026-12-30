@@ -5,6 +5,10 @@
 #include "common/common_types.hpp"
 #include <span>
 #include <utility>
+#ifdef _WIN32
+#include <windows.h>
+#undef MemoryBarrier
+#endif
 #ifdef _MSC_VER
 #pragma warning(disable : 26812)  // Disable prefer enum class over enum
 #endif
