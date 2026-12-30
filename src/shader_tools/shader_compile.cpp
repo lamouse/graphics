@@ -7,8 +7,6 @@
 #include <spirv_cross/spirv_cross.hpp>
 #include <spirv_cross/spirv_glsl.hpp>
 
-#include "absl/strings/match.h"
-
 #include <spdlog/spdlog.h>
 namespace {
 namespace fs = std::filesystem;
@@ -212,7 +210,7 @@ auto IsRectTexture(const spirv_cross::Resource& resource) -> bool {
     std::ranges::transform(lower_name, lower_name.begin(),
                            [](auto c) { return static_cast<char>(::tolower(c)); });
 
-    return absl::StrContains(lower_name, "rect");
+    return lower_name.find("rect") != std::string::npos ;
 }
 
 auto GetTextureBufferPixelFormat(const spirv_cross::SPIRType& sampled_type)

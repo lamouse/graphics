@@ -59,12 +59,6 @@ else()
     )
 endif()
 
-if(TARGET abseil::abseil)
-    target_link_libraries(${LIB_NAME} PUBLIC abseil::abseil)
-else()
-    target_link_libraries(${LIB_NAME} PUBLIC absl::strings)
-endif()
-
 if(TARGET embree::embree)
     target_link_libraries(${LIB_NAME} PUBLIC embree::embree)
 else()

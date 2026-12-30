@@ -8,7 +8,6 @@
 #include <deque>
 #include <imgui.h>
 
-#include <absl/strings/match.h>
 
 namespace sys {
 template <typename Mutex>
@@ -41,23 +40,26 @@ class ImGuiLogSink : public spdlog::sinks::base_sink<Mutex> {
             for (const auto& line : lines_) {
                 ImVec4 color = ImVec4(1, 1, 1, 1);  // 默认白色
 
-                if (absl::StrContains(line, "[error]") || absl::StrContains(line, "ERROR")) {
+                if (line.find("[error]") != std::string::npos ||
+                    line.find("ERROR") != std::string::npos) {
                     color = ImVec4(1.0F, 0.4F, 0.4F, 1.0F);  // 红色
-                } else if (absl::StrContains(line, "[warn]") ||
-                           absl::StrContains(line, "WARNING") ||
-                           absl::StrContains(line, "warning")) {
+                } else if (line.find("[warn]") != std::string::npos ||
+                           line.find("WARNING") != std::string::npos ||
+                           line.find("warning") != std::string::npos) {
                     if (item_current > static_cast<int>(settings::enums::LogLevel::warn)) {
                         continue;  // 过滤掉非当前级别的日志
                     }
                     color = ImVec4(1.0F, 1.0F, 0.4F, 1.0F);  // 黄色
 
-                } else if (absl::StrContains(line, "[info]") || absl::StrContains(line, "INFO")) {
+                } else if (line.find("[info]") != std::string::npos ||
+                           line.find("INFO") != std::string::npos) {
                     if (item_current > static_cast<int>(settings::enums::LogLevel::info)) {
                         continue;  // 过滤掉非当前级别的日志
                     }
                     color = ImVec4(0.6F, 1.0F, 0.6F, 1.0F);  // 绿色
 
-                } else if (absl::StrContains(line, "[debug]") || absl::StrContains(line, "DEBUG")) {
+                } else if (line.find("[debug]") != std::string::npos ||
+                           line.find("DEBUG") != std::string::npos) {
                     color = ImVec4(0.6F, 0.8F, 1.0F, 1.0F);  // 蓝色
                     if (item_current > static_cast<int>(settings::enums::LogLevel::debug)) {
                         continue;  // 过滤掉非当前级别的日志

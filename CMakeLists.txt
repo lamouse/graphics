@@ -48,7 +48,6 @@ endif()
 
 find_package(SDL3 CONFIG REQUIRED)
 find_package(EnTT CONFIG REQUIRED)
-find_package(absl CONFIG REQUIRED)
 
 find_package(xxHash CONFIG REQUIRED)
 find_package(embree CONFIG REQUIRED)

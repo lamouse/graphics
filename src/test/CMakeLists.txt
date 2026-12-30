@@ -15,7 +15,7 @@ add_executable(
 
 file(COPY ${CMAKE_SOURCE_DIR}/images/test DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/test/image)
 target_link_libraries(
-  ${TEST_NAME} PRIVATE GTest::gtest GTest::gtest_main absl::strings resource
+  ${TEST_NAME} PRIVATE GTest::gtest GTest::gtest_main resource
 )
 target_link_libraries(
   ${TEST_NAME} PRIVATE render-core

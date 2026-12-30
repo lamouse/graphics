@@ -171,28 +171,6 @@ endif()
 
 add_definitions(-DGLM_FORCE_RADIANS -DGLM_FORCE_DEPTH_ZERO_TO_ONE -DGLM_ENABLE_EXPERIMENTAL)
 
-if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-    foreach(target absl::base absl::strings)
-        if(TARGET ${target})
-            get_target_property(opts ${target} INTERFACE_LINK_LIBRARIES)
-
-            if(opts AND NOT opts STREQUAL "opts-NOTFOUND")
-                # 转为列表（CMake 3.15+ 可直接操作列表）
-                set(cleaned_opts "")
-
-                foreach(item IN LISTS opts)
-                    if(NOT item STREQUAL "-ignore:4221")
-                        list(APPEND cleaned_opts "${item}")
-                    endif()
-                endforeach()
-
-                set_target_properties(${target} PROPERTIES INTERFACE_LINK_LIBRARIES "${cleaned_opts}")
-                message(VERBOSE "Removed '-ignore:4221' from ${target}'s INTERFACE_LINK_LIBRARIES")
-            endif()
-        endif()
-    endforeach()
-endif()
-
 if(MINGW)
     foreach(target KTX::ktx)
         if(TARGET ${target})
