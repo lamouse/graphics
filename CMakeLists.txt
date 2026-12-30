@@ -107,7 +107,7 @@ CPMAddPackage(
 )
 
 CPMAddPackage(
-        URI "gh:marzer/tomlplusplus@3.4.0"
+        URI "gh:marzer/tomlplusplus@3.5.3"
 )
 CPMAddPackage(
         URI "gh:wolfpld/tracy@0.15.0"
