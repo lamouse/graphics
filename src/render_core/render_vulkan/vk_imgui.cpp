@@ -143,8 +143,8 @@ void ImguiCore::draw(const std::function<void()>& draw_func, present::Frame* fra
     }
 
     const vk::Extent2D extent{
-        frame->width,
-        frame->height,
+        .width=frame->width,
+        .height=frame->height,
     };
     newFrame();
     draw_func();
