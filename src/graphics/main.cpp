@@ -4,13 +4,14 @@
 #include <windows.h>
 #endif
 #include "app.hpp"
-
+import common.logger;
 using namespace std;
 auto main([[maybe_unused]] int argc, [[maybe_unused]] char** argv) -> int {
 #if defined(_WIN32)
     SetConsoleOutputCP(65001);
 #endif
     try {
+        common::logger::init();
         settings::load_settings();
         graphics::App g_app;
         settings::save_settings();
@@ -18,6 +19,7 @@ auto main([[maybe_unused]] int argc, [[maybe_unused]] char** argv) -> int {
         ::spdlog::error(e.what());
         return EXIT_FAILURE;
     }
+    common::logger::destroy();
     return EXIT_SUCCESS;
 }
 

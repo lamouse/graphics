@@ -22,7 +22,7 @@
 #include "common/file.hpp"
 #include <mutex>
 // module core;
-
+import common.logger;
 namespace core {
 struct System::Impl {
     private:
@@ -185,7 +185,7 @@ struct System::Impl {
                             },
                             add_model);
                     }
-
+                    common::logger::draw(settings::values.menu_data.show_log);
                 };
                 Render()->composite(std::span{&frame_config_, 1}, ui_fun);
             } else {

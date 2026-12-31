@@ -64,14 +64,15 @@ class ImGuiLogSink : public spdlog::sinks::base_sink<Mutex> {
             ImGui::TableNextColumn();
             ImGui::Checkbox("Auto-scroll", &auto_scroll_);
 
-
-            std::vector<const char*> names = common::enum_to_c_str_list<settings::enums::LogLevel>();
+            std::vector<const char*> names =
+                common::enum_to_c_str_list<settings::enums::LogLevel>();
 
             static int item_current = static_cast<int>(settings::values.log_level.GetValue());
             ImGui::TableNextColumn();
             ImGui::Combo("log level", &item_current, names.data(), static_cast<int>(names.size()));
             ImGui::EndTable();
-            const auto level = common::string_to_enum<settings::enums::LogLevel>(names[item_current]);
+            const auto level =
+                common::string_to_enum<settings::enums::LogLevel>(names[item_current]);
             settings::values.log_level.SetValue(level.value());
             ImGui::Separator();
 
@@ -137,12 +138,11 @@ class ImGuiLogSink : public spdlog::sinks::base_sink<Mutex> {
 using ImGuiLogSink_mt = ImGuiLogSink<std::mutex>;
 class LoggerSystem {
     public:
-        explicit LoggerSystem()
-            : log_level_(get_log_level(settings::values.log_level.GetValue())) {
+        explicit LoggerSystem() : log_level_(get_log_level(settings::values.log_level.GetValue())) {
             constexpr auto* log_patten =
                 "%^[%Y-%m-%d %H:%M:%S.%e] [%l] [thread %t] (%s:%# %!): %v%$";
             constexpr std::size_t queue_size = 1024;
-            constexpr std::size_t thread_count = 1;
+            constexpr std::size_t thread_count = 2;
             spdlog::init_thread_pool(queue_size, thread_count);
 
             std::vector<spdlog::sink_ptr> sinks;
@@ -166,9 +166,9 @@ class LoggerSystem {
                 sinks.push_back(imgui_sink);
             }
 
-            logger_ = std::make_shared<spdlog::async_logger>(
-                "multi_sink", sinks.begin(), sinks.end(), spdlog::thread_pool(),
-                spdlog::async_overflow_policy::block);
+            logger_ = std::make_shared<spdlog::async_logger>("multi_sink", sinks.begin(),
+                                                             sinks.end(), spdlog::thread_pool(),
+                                                             spdlog::async_overflow_policy::block);
             spdlog::set_default_logger(logger_);
             spdlog::set_pattern(log_patten);
             spdlog::set_level(log_level_);
@@ -192,13 +192,22 @@ class LoggerSystem {
             }
         }
 
+        void update_level() {
+            if (const auto level = get_log_level(settings::values.log_level.GetValue());
+                log_level_ != level) {
+                log_level_ = level;
+                logger_->set_level(log_level_);
+                spdlog::flush_on(log_level_);
+            }
+        }
+
     private:
         spdlog::level::level_enum log_level_ = spdlog::level::info;
         std::shared_ptr<ImGuiLogSink_mt> imgui_sink;
         std::shared_ptr<spdlog::async_logger> logger_;
 };
 std::unique_ptr<LoggerSystem> g_logger{nullptr};
-}
+}  // namespace
 
 namespace common::logger {
 void init() {
@@ -212,4 +221,12 @@ void draw(bool& open) {
         g_logger->drawUi(open);
     }
 }
+void update_logger_level() {
+    if (g_logger) {
+        g_logger->update_level();
+    }
 }
+void destroy() {
+    g_logger.release();
+}
+}  // namespace common::logger

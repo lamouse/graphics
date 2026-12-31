@@ -101,10 +101,9 @@ void load_settings() {
             menu_data["show_detail"].value_or(values.menu_data.show_detail);
         values.menu_data.show_status =
             menu_data["show_status"].value_or(values.menu_data.show_status);
-        common::logger::init();
+        common::logger::update_logger_level();
         spdlog::info("setting file loaded: {}", config_file.string());
     } catch (std::exception& e) {
-        common::logger::init();
         spdlog::info("failed to load settings: {}", e.what());
     }
 }
