@@ -1,13 +1,14 @@
 #include <algorithm>
 
-#include "common/enum_util.hpp"
+
 #include "vk_swapchain.hpp"
 #include "vulkan_common/device.hpp"
 #include "common/settings.hpp"
 #include <spdlog/spdlog.h>
 #include "scheduler.hpp"
 #include "vulkan_common/vulkan_wrapper.hpp"
-
+#include <meta>
+import common.utils;
 namespace render::vulkan {
 namespace {
 auto chooseAlphaFlags(const vk::SurfaceCapabilitiesKHR& capabilities)

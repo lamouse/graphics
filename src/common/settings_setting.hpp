@@ -4,9 +4,14 @@
 #define GRAPHICS_SETTINGS_SETTING_HPP
 #include "common/settings_common.hpp"
 #include "common/settings_enums.hpp"
-#include "common/enum_util.hpp"
 #include <algorithm>
 #include <fmt/format.h>
+#include <vector>
+#include <meta>
+#include <string_view>
+#include <array>
+#include <optional>
+import common.utils;
 namespace settings {
 /** The Setting class is a simple resource manager. It defines a label and default value
  * alongside the actual value of the setting for simpler and less-error prone use with frontend

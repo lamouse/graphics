@@ -1,8 +1,6 @@
 #pragma once
 #include "settings_enums.hpp"
 #include "common/settings_setting.hpp"
-#undef max
-#undef min
 namespace settings {
 
 struct Resolution {

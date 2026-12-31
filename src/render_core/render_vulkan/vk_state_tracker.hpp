@@ -3,11 +3,11 @@
 #ifndef GRAPHICS_VK_STATE_TRACKER_HPP
 #define GRAPHICS_VK_STATE_TRACKER_HPP
 
-#include "common/enum_util.hpp"
+
 #include "render_core/pipeline_state.h"
 
 #include <bitset>
-
+import common.utils;
 namespace render::vulkan {
 namespace Dirty {
 enum Flags : uint8_t {

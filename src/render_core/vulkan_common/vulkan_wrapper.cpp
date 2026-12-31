@@ -2,8 +2,12 @@
 #include "vulkan_wrapper.hpp"
 #include "common/common_types.hpp"
 #include "vulkan_common.hpp"
-#include "common/enum_util.hpp"
+
 #include "vk_mem_alloc.h"
+#include <meta>
+#include <string_view>
+import common.utils;
+
 #if VULKAN_HPP_DISPATCH_LOADER_DYNAMIC == 1
 VULKAN_HPP_DEFAULT_DISPATCH_LOADER_DYNAMIC_STORAGE
 #endif

@@ -1,5 +1,4 @@
-//
-// Created by ziyu on 2026/12/31.
-//
 
-export module utils_module;
+export module common.utils;
+
+export import :enums;

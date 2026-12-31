@@ -6,13 +6,14 @@
 
 #include <spdlog/spdlog.h>
 
-#include "common/enum_util.hpp"
 #include "imgui.h"
 #include "imgui_impl_vulkan.h"
 #include "present_manager.hpp"
 #include "scheduler.hpp"
 #include "common/settings.hpp"
 
+#include <meta>
+import common.utils;
 namespace {
 void init_imgui(float scale) {
     // 这里使用了imgui的一个分支docking

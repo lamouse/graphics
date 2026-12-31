@@ -18,8 +18,6 @@
 #include "input/mouse.h"
 #include "input/drop.hpp"
 #include "input/keyboard.hpp"
-#include "common/logger.hpp"
-#include "system/logger_system.hpp"
 #include <spdlog/spdlog.h>
 #include "common/file.hpp"
 #include <mutex>
@@ -188,7 +186,6 @@ struct System::Impl {
                             add_model);
                     }
 
-                    common::logger::getLogger()->drawUi(settings::values.menu_data.show_log);
                 };
                 Render()->composite(std::span{&frame_config_, 1}, ui_fun);
             } else {

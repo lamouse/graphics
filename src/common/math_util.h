@@ -8,8 +8,7 @@
 #include <cstdlib>
 #include <numbers>
 #include <type_traits>
-#undef max
-#undef min
+
 namespace common {
 
 constexpr float PI = std::numbers::pi_v<float>;

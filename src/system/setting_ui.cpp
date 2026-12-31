@@ -1,12 +1,11 @@
 // module;
 #include "setting_ui.hpp"
 #include "common/settings.hpp"
-#include "common/enum_util.hpp"
+
 #include <imgui.h>
 #include <spdlog/spdlog.h>
 #include <ranges>
 #include <vector>
-
 // module setting;
 namespace {
 auto to_bool(const std::string& s) -> bool {

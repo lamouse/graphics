@@ -1,6 +1,5 @@
 #pragma once
 #include "common/settings.hpp"
-#include "common/enum_util.hpp"
 #include <spdlog/sinks/base_sink.h>
 #include <spdlog/async_logger.h>
 #include <ranges>

@@ -1,4 +1,14 @@
 set(LIB_COMMON_NAME common)
+
+add_library(common_utils)
+
+target_sources(common_utils PUBLIC 
+
+        FILE_SET CXX_MODULES
+        FILES
+        utils/utils_module.ixx
+        utils/enum_util.ixx
+)
 add_library(${LIB_COMMON_NAME} STATIC
         alignment.h
         alignment.hpp
@@ -11,7 +21,6 @@ add_library(${LIB_COMMON_NAME} STATIC
         div_ceil.hpp
         error.hpp
         error.cpp
-        enum_util.hpp
         file.cpp
         file.hpp
         literals.hpp
@@ -39,6 +48,11 @@ target_sources(${LIB_COMMON_NAME} PUBLIC
         FILES 
         common_module.ixx
         common_types.ixx
+
+        #utils
+
+
+        #logger
 )
 
 if(MSVC)
@@ -77,7 +91,7 @@ else()
 endif()
 target_link_libraries(${LIB_COMMON_NAME} INTERFACE TracyClient)
 
-target_link_libraries(${LIB_COMMON_NAME} PUBLIC spdlog::spdlog xxHash::xxhash Imgui::Imgui system tomlplusplus::tomlplusplus)
+target_link_libraries(${LIB_COMMON_NAME} PUBLIC common_utils spdlog::spdlog xxHash::xxhash Imgui::Imgui system tomlplusplus::tomlplusplus)
 target_link_libraries(${LIB_COMMON_NAME} PRIVATE assimp::assimp)
 
 # 设置动态库/静态库生成路径

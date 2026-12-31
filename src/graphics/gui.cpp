@@ -1,6 +1,5 @@
 #include "gui.hpp"
 #include "common/file.hpp"
-#include "common/enum_util.hpp"
 #include "imgui.h"
 #include "imGuIZMOquat.h"
 #include <ImGuiFileDialog.h>
@@ -23,6 +22,8 @@
 #include <queue>
 #include <limits>
 
+#include <meta>
+import common.utils;
 namespace {
 constexpr float OUTLINER_WIDTH = 400.f;
 constexpr float RENDER_STATUS_BAR_HEIGHT = 45.f;

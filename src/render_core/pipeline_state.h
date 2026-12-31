@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
-
 #pragma once
-#include "common/enum_util.hpp"
 #ifdef _MSC_VER
 #pragma warning(disable : 4201)
 #endif
@@ -10,11 +6,13 @@
 #include <array>
 #include <type_traits>
 #include "common/bit_field.hpp"
-#include "common/common_types.hpp"
 #include "render_core/surface.hpp"
 #include "pipeline_dynamic_state.hpp"
 #include <string>
 #include <bitset>
+#include <meta>
+import common.utils;
+import common.types;
 namespace render {
 
 enum class PrimitiveTopology : u32 {

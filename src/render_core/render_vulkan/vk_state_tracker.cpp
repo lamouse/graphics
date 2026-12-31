@@ -4,10 +4,6 @@
 
 #include "vk_state_tracker.hpp"
 
-#include "common/enum_util.hpp"
-#include <meta>
-#include <iostream>
-
 #include "../pipeline_state.h"
 
 namespace render {
