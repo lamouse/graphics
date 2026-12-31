@@ -9,7 +9,7 @@ add_executable(${PROGRAM_NAME} ${sources})
 add_dependencies(${PROGRAM_NAME} copy_fonts)
 
 
-target_link_libraries(${PROGRAM_NAME} PRIVATE core utils render-core effects resource input ImGuiFileDialog::ImGuiFileDialog)
+target_link_libraries(${PROGRAM_NAME} PRIVATE core render-core effects resource input ImGuiFileDialog::ImGuiFileDialog)
 target_link_libraries(${PROGRAM_NAME} PRIVATE SDL3::SDL3 world system Imgui::Imgui ImGuizmo::ImGuizmo)
 
 target_link_directories(${PROGRAM_NAME} PRIVATE ${CMAKE_BINARY_DIR}/lib)

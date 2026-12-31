@@ -3,8 +3,7 @@ set(LIB_NAME system)
 set(sources
     camera_system.hpp
     camera_system.cpp
-    logger_system.cpp
-    setting_ui.cpp
+        setting_ui.cpp
     pick_system.hpp
     pick_system.cpp
     embree_picker.hpp
@@ -14,7 +13,7 @@ set(sources
 )
 
 set(HEADER_FILES
-    logger_system.hpp # 头文件
+        # 头文件
     setting_ui.hpp
 )
 
@@ -65,7 +64,7 @@ else()
     target_link_libraries(${LIB_NAME} PUBLIC embree)
 endif()
 
-target_link_libraries(${LIB_NAME} PRIVATE ImguiHelper utils common glm::glm)
+target_link_libraries(${LIB_NAME} PRIVATE ImguiHelper common glm::glm)
 
 # 设置动态库/静态库生成路径
 set(LIBRARY_OUTPUT_PATH ${LIB_NAME}/lib)

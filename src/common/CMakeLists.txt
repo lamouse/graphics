@@ -25,7 +25,7 @@ add_library(${LIB_COMMON_NAME} STATIC
         file.hpp
         literals.hpp
         logger.hpp
-        logger.cpp
+        logger/logger.cpp
         math_util.h
         polyfill_thread.hpp
         scope_exit.h
@@ -53,6 +53,7 @@ target_sources(${LIB_COMMON_NAME} PUBLIC
 
 
         #logger
+        logger/logger.ixx
 )
 
 if(MSVC)
@@ -91,7 +92,7 @@ else()
 endif()
 target_link_libraries(${LIB_COMMON_NAME} INTERFACE TracyClient)
 
-target_link_libraries(${LIB_COMMON_NAME} PUBLIC common_utils spdlog::spdlog xxHash::xxhash Imgui::Imgui system tomlplusplus::tomlplusplus)
+target_link_libraries(${LIB_COMMON_NAME} PUBLIC common_utils spdlog::spdlog xxHash::xxhash Imgui::Imgui tomlplusplus::tomlplusplus)
 target_link_libraries(${LIB_COMMON_NAME} PRIVATE assimp::assimp)
 
 # 设置动态库/静态库生成路径

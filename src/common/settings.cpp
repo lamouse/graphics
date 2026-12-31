@@ -4,7 +4,7 @@
 #include <toml++/toml.h>
 #include <spdlog/spdlog.h>
 #include <fstream>
-
+import common.logger;
 constexpr auto SETTING_FILE_NAME = "config.toml";
 namespace settings {
 Values values;  // NOLINT
