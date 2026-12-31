@@ -38,8 +38,7 @@ add_library(${LIB_COMMON_NAME} STATIC
         slot_vector.hpp
         swap.h
         thread_worker.hpp
-        thread.hpp
-        thread.cpp
+        thread/thread.cpp
         unique_function.h
 )
 
@@ -51,9 +50,13 @@ target_sources(${LIB_COMMON_NAME} PUBLIC
 
         #utils
 
-
         #logger
         logger/logger.ixx
+
+        #thread
+        thread/thread.ixx
+        thread/thread_module.ixx
+
 )
 
 if(MSVC)

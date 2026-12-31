@@ -1,4 +1,4 @@
-#include "thread.hpp"
+module;
 #ifdef __APPLE__
 #include <mach/mach.h>
 #elif defined(_WIN32)
@@ -24,6 +24,10 @@
 #include "common/error.hpp"
 #include <spdlog/spdlog.h>
 #endif
+
+module common.thread;
+
+import :thread;
 namespace common::thread {
 #ifdef _WIN32
 

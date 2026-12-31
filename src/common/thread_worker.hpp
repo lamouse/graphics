@@ -14,9 +14,8 @@
 #include <queue>
 
 #include "polyfill_thread.hpp"
-#include "thread.hpp"
 #include "unique_function.h"
-
+import common.thread;
 namespace common {
 
 template <class StateType = void>

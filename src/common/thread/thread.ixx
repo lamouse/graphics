@@ -1,14 +1,7 @@
-#pragma once
-#include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <cstddef>
-#include <mutex>
-#include <thread>
-#include "polyfill_thread.hpp"
-#include "common/common_types.hpp"
+export module common.thread:thread;
 
-namespace common::thread {
+import common.types;
+export namespace common::thread {
 enum class ThreadPriority : u32 {
     Low = 0,
     Normal = 1,
