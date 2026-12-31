@@ -5,7 +5,6 @@
 #include "scheduler.hpp"
 #include <spdlog/spdlog.h>
 #include "common/settings.hpp"
-#include "common/polyfill_thread.hpp"
 #include "vulkan_common/vk_surface.hpp"
 #include "vulkan_common/vulkan_wrapper.hpp"
 #include <tracy/Tracy.hpp>
@@ -97,8 +96,7 @@ void PresentManager::presentThread(std::stop_token token) {  // NOLINT
         std::unique_lock lock{queue_mutex_};
 
         // Wait for presentation frames
-        common::thread::condvarWait(frame_cv_, lock, token,
-                                    [this] { return !present_queue_.empty(); });
+        frame_cv_.wait(lock, token, [this] { return !present_queue_.empty(); });
         if (token.stop_requested()) {
             return;
         }

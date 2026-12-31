@@ -2,7 +2,6 @@
 #include "vulkan_common/device.hpp"
 #include <algorithm>
 #include <utility>
-#include "common/polyfill_thread.hpp"
 #include <spdlog/spdlog.h>
 #include "common/settings.hpp"
 namespace render::vulkan::semaphore {
@@ -49,8 +48,8 @@ void MasterSemaphore::waitThread(std::stop_token token) {
         Fence fence;
         {
             std::unique_lock lock{wait_mutex_};
-            common::thread::condvarWait(wait_cv_, lock, token,
-                                        [this] { return !wait_queue_.empty(); });
+            wait_cv_.wait(lock, token
+                ,[this] { return !wait_queue_.empty(); });
             if (token.stop_requested()) {
                 return;
             }

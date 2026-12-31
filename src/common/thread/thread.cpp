@@ -1,4 +1,5 @@
 module;
+
 #ifdef __APPLE__
 #include <mach/mach.h>
 #elif defined(_WIN32)
@@ -21,13 +22,52 @@ module;
 #include <string>
 #include <cstring>
 #ifdef __linux__
-#include "common/error.hpp"
-#include <spdlog/spdlog.h>
+#include <algorithm>
+#include <sys/resource.h>
+#include "logger.hpp"
 #endif
 
 module common.thread;
 
 import :thread;
+namespace {
+#ifdef __linux__
+    constexpr int NICE_AUDIO = -16;
+    constexpr int NICE_URGENT_DISPLAY = -8;
+    constexpr int NICE_DISPLAY = -4;
+    constexpr int NICE_DEFAULT = 0;
+    constexpr int NICE_BACKGROUND = 10;
+
+    int LowestAllowedNice() {
+        static const int lowest = [] {
+            rlimit limit{};
+            if (getrlimit(RLIMIT_NICE, &limit) != 0) {
+                return 0;
+            }
+            if (limit.rlim_cur >= 40) {
+                return -20;
+            }
+            return 20 - static_cast<int>(limit.rlim_cur);
+        }();
+        return lowest;
+    }
+
+    int NiceValueForPriority(common::thread::ThreadPriority priority) {
+        const int wanted = [priority] {
+            switch (priority) {
+                case common::thread::ThreadPriority::Low: return NICE_BACKGROUND;
+                case common::thread::ThreadPriority::Normal: return NICE_DEFAULT;
+                case common::thread::ThreadPriority::High: return NICE_DISPLAY;
+                case common::thread::ThreadPriority::VeryHigh: return NICE_URGENT_DISPLAY;
+                case common::thread::ThreadPriority::Critical: return NICE_AUDIO;
+                default: return NICE_DEFAULT;
+            }
+        }();
+        return (std::max)(wanted, (std::min)(NICE_DEFAULT, LowestAllowedNice()));
+    }
+#endif
+
+}
 namespace common::thread {
 #ifdef _WIN32
 
@@ -59,22 +99,12 @@ void SetCurrentThreadPriority(ThreadPriority new_priority) {
 
 #else
 
-void SetCurrentThreadPriority(ThreadPriority new_priority) {
-    pthread_t this_thread = pthread_self();
-
-    const auto scheduling_type = SCHED_OTHER;
-    s32 max_prio = sched_get_priority_max(scheduling_type);
-    s32 min_prio = sched_get_priority_min(scheduling_type);
-    u32 level = std::max(static_cast<u32>(new_priority) + 1, 4U);
-
-    struct sched_param params;
-    if (max_prio > min_prio) {
-        params.sched_priority = min_prio + ((max_prio - min_prio) * level) / 4;
-    } else {
-        params.sched_priority = min_prio - ((min_prio - max_prio) * level) / 4;
+void SetCurrentThreadPriority(::common::thread::ThreadPriority new_priority) {
+    const int nice_value = NiceValueForPriority(new_priority);
+    if (setpriority(PRIO_PROCESS, 0, nice_value) != 0) {
+        LOG_DEBUG(Common, "Could not set thread nice value to {}: {}", nice_value,
+                  GetLastErrorMsg());
     }
-
-    pthread_setschedparam(this_thread, scheduling_type, &params);
 }
 
 #endif
@@ -111,10 +141,15 @@ void SetCurrentThreadName(const char* name) {
 #elif defined(__linux__)
     // Linux limits thread names to 15 characters and will outright reject any
     // attempt to set a longer name with ERANGE.
-    std::string truncated(name, std::min(std::strlen(name), static_cast<size_t>(15)));
-    if (int e = pthread_setname_np(pthread_self(), truncated.c_str())) {
-        errno = e;
-        SPDLOG_ERROR("Failed to set thread name to '{}': {}", truncated, common::GetLastErrorMsg());
+    int ret = pthread_setname_np(pthread_self(), name);
+    if (ret == ERANGE) {
+        // Linux limits thread names to 15 characters and will outright reject any
+        // attempt to set a longer name with ERANGE.
+        char buf[16];
+        size_t const len = std::min<size_t>(std::strlen(name), sizeof(buf) - 1);
+        std::memcpy(buf, name, len);
+        buf[len] = '\0';
+        pthread_setname_np(pthread_self(), buf);
     }
 #else
     pthread_setname_np(pthread_self(), name);

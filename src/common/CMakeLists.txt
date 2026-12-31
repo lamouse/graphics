@@ -27,7 +27,6 @@ add_library(${LIB_COMMON_NAME} STATIC
         logger.hpp
         logger/logger.cpp
         math_util.h
-        polyfill_thread.hpp
         scope_exit.h
         settings_common.hpp
         settings_common.cpp
@@ -56,7 +55,6 @@ target_sources(${LIB_COMMON_NAME} PUBLIC
         #thread
         thread/thread.ixx
         thread/thread_module.ixx
-
 )
 
 if(MSVC)
