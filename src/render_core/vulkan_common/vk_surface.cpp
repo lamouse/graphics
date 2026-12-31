@@ -49,7 +49,8 @@ auto createSurface(vk::Instance instance, const core::frontend::BaseWindow::Wind
         if (!vkCreateAndroidSurfaceKHR ||
             vkCreateAndroidSurfaceKHR(*instance, &android_ci, nullptr, &unsafe_surface) !=
                 VK_SUCCESS) {
-            LOG_ERROR(Render_Vulkan, "Failed to initialize Android surface");
+            LOG_ERROR(common::logger::Module::RenderVulkan,
+                      "Failed to initialize Android surface");
             throw vk::Exception(VK_ERROR_INITIALIZATION_FAILED);
         }
     }
