@@ -35,9 +35,10 @@ add_library(${LIB_COMMON_NAME} STATIC
 )
 
 target_sources(${LIB_COMMON_NAME} PUBLIC 
-        FILE_SET common_modules TYPE CXX_MODULES
+        FILE_SET CXX_MODULES
         FILES 
         common_module.ixx
+        common_types.ixx
 )
 
 if(MSVC)

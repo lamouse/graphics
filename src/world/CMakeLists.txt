@@ -26,7 +26,7 @@ else()
 endif()
 
 target_include_directories(${LIB_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/third-party/imgui/src)
-target_link_libraries(${LIB_NAME} PRIVATE spdlog::spdlog ecs imgui)
+target_link_libraries(${LIB_NAME} PRIVATE spdlog::spdlog ecs imgui common)
 # 设置动态库/静态库生成路径
 set(LIBRARY_OUTPUT_PATH ${CMAKE_BINARY_DIR}/lib)
 set_target_properties(${LIB_NAME} PROPERTIES VERSION 0.0.1 SOVERSION 0)

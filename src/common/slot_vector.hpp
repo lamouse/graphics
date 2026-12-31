@@ -7,7 +7,9 @@
 #include <vector>
 #include <cassert>
 
-#include "common_types.hpp"
+#include <array>
+#include <cstdint>
+import common.types;
 
 namespace common {
 struct SlotId {
